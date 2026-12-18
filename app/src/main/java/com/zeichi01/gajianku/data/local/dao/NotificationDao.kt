@@ -12,24 +12,26 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface NotificationDao {
 
-    // --- Incoming Notifications (dari bank/e-wallet) ---
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIncoming(notification: IncomingNotification): Long
 
     @Update
     suspend fun updateIncoming(notification: IncomingNotification)
 
-    @Query("SELECT * FROM incoming_notifications ORDER BY createdAt DESC")
-    fun getAllIncoming(): Flow<List<IncomingNotification>>
+    @Query("SELECT * FROM incoming_notifications WHERE id = :id LIMIT 1")
+    suspend fun getIncomingById(id: Long): IncomingNotification?
+
+    @Query("SELECT * FROM incoming_notifications ORDER BY createdAt DESC LIMIT 100")
+    fun getRecentIncoming(): Flow<List<IncomingNotification>>
+
+    @Query("SELECT * FROM incoming_notifications WHERE status = 'PENDING' ORDER BY createdAt ASC")
+    fun observePendingIncoming(): Flow<List<IncomingNotification>>
 
     @Query("SELECT * FROM incoming_notifications WHERE status = 'PENDING' ORDER BY createdAt ASC")
     suspend fun getPendingIncoming(): List<IncomingNotification>
 
     @Query("UPDATE incoming_notifications SET status = :status WHERE id = :id")
     suspend fun updateIncomingStatus(id: Long, status: String)
-
-    // --- App Notifications (notifikasi ke user) ---
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAppNotification(notification: AppNotification): Long

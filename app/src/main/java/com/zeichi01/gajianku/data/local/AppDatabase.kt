@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.zeichi01.gajianku.data.local.dao.AllocationDao
 import com.zeichi01.gajianku.data.local.dao.CategoryDao
 import com.zeichi01.gajianku.data.local.dao.DeficitDao
@@ -46,7 +48,7 @@ import com.zeichi01.gajianku.data.local.entity.User
         EmergencyFundHistory::class,
         Expense::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -63,6 +65,20 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
 
     companion object {
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE incoming_notifications ADD COLUMN dedupeKey TEXT DEFAULT NULL"
+                )
+                db.execSQL(
+                    "ALTER TABLE incoming_notifications ADD COLUMN unallocatedAmount INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_incoming_notifications_dedupeKey ON incoming_notifications(dedupeKey)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -73,6 +89,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gajianku.db"
                 )
+                    .addMigrations(MIGRATION_5_6)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = instance

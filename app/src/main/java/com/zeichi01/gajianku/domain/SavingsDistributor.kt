@@ -58,45 +58,64 @@ object SavingsDistributor {
                     remaining -= need
                 }
             } else {
-                // 5. Jika tidak cukup, bagi proporsional dengan bobot urutan
-                // Bobot: urutan 1 = 3x, urutan 2 = 2x, urutan 3+ = 1x
-                val weights = levelTargets.mapIndexed { index, t ->
-                    t.id to when (index) {
-                        0 -> 3.0
-                        1 -> 2.0
-                        else -> 1.0
+                // 5. Jika uang belum cukup, bagi proporsional dengan bobot urutan.
+                // Batasi setiap bagian pada kebutuhan target lalu salurkan ulang sisa
+                // agar pembulatan atau bobot tidak membuat target melewati nominal.
+                val weights = levelTargets.mapIndexed { index, target ->
+                    target.id to when (index) {
+                        0 -> 3L
+                        1 -> 2L
+                        else -> 1L
                     }
                 }.toMap()
+                val levelAllocations = mutableMapOf<Long, Long>()
+                var pool = remaining
 
-                // Hitung nilai tertimbang
-                val weightedValues = levelTargets.associate { t ->
-                    val need = needs[t.id] ?: 0L
-                    val weight = weights[t.id] ?: 1.0
-                    t.id to (need * weight)
+                while (pool > 0) {
+                    val candidates = levelTargets.filter { target ->
+                        (needs[target.id] ?: 0L) > (levelAllocations[target.id] ?: 0L)
+                    }
+                    if (candidates.isEmpty()) break
+
+                    val totalWeightedNeed = candidates.sumOf { target ->
+                        val unfilledNeed = (needs[target.id] ?: 0L) - (levelAllocations[target.id] ?: 0L)
+                        unfilledNeed * (weights[target.id] ?: 1L)
+                    }
+                    if (totalWeightedNeed <= 0) break
+
+                    var distributedThisRound = 0L
+                    candidates.forEach { target ->
+                        val unfilledNeed = (needs[target.id] ?: 0L) - (levelAllocations[target.id] ?: 0L)
+                        val weightedNeed = unfilledNeed * (weights[target.id] ?: 1L)
+                        val proposed = (pool.toDouble() * weightedNeed / totalWeightedNeed).toLong()
+                        val share = proposed.coerceAtMost(unfilledNeed)
+                        if (share > 0) {
+                            levelAllocations[target.id] = (levelAllocations[target.id] ?: 0L) + share
+                            distributedThisRound += share
+                        }
+                    }
+                    pool -= distributedThisRound
+
+                    // Berikan sisa pembulatan satu rupiah per target yang masih perlu dana.
+                    if (pool > 0) {
+                        for (target in candidates) {
+                            if (pool == 0L) break
+                            val allocated = levelAllocations[target.id] ?: 0L
+                            if (allocated < (needs[target.id] ?: 0L)) {
+                                levelAllocations[target.id] = allocated + 1
+                                pool -= 1
+                                distributedThisRound += 1
+                            }
+                        }
+                    }
+
+                    if (distributedThisRound == 0L) break
                 }
-                val totalWeighted = weightedValues.values.sum()
 
-                if (totalWeighted <= 0) continue
-
-                // Bagi proporsional berdasarkan nilai tertimbang
-                var totalGiven = 0L
-                for (target in levelTargets) {
-                    val weighted = weightedValues[target.id] ?: 0.0
-                    val share = (remaining.toDouble() * weighted / totalWeighted).toLong()
-                    allocations[target.id] = share
-                    totalGiven += share
+                levelAllocations.forEach { (targetId, amount) ->
+                    allocations[targetId] = amount
                 }
-
-                Log.d("SavingsDistributor", "Allocations: $allocations")
-
-                // Sisa pembulatan → berikan ke target pertama (urutan 1)
-                val rounding = remaining - totalGiven
-                if (rounding > 0) {
-                    val firstId = levelTargets.first().id
-                    allocations[firstId] = (allocations[firstId] ?: 0) + rounding
-                }
-
-                remaining = 0
+                remaining = pool
                 break
             }
         }

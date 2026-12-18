@@ -21,7 +21,8 @@ fun ProfileScreen(
     user: User,
     onNavigateToEmergencyFund: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    onNavigateToHistory: () -> Unit
+    onNavigateToHistory: () -> Unit,
+    onNavigateToIncomeInbox: () -> Unit
 ) {
     val formatter = NumberFormat.getCurrencyInstance(Locale("in", "ID"))
 
@@ -71,6 +72,14 @@ fun ProfileScreen(
                     title = "Tabungan Darurat",
                     subtitle = "Kelola saldo & riwayat darurat",
                     onClick = onNavigateToEmergencyFund
+                )
+            }
+
+            item {
+                MenuItemCard(
+                    title = "Inbox Pemasukan",
+                    subtitle = "Tinjau dan klasifikasikan pemasukan",
+                    onClick = onNavigateToIncomeInbox
                 )
             }
 

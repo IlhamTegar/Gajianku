@@ -1,26 +1,38 @@
 package com.zeichi01.gajianku.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "incoming_notifications")
+@Entity(
+    tableName = "incoming_notifications",
+    indices = [Index(value = ["dedupeKey"], unique = true)]
+)
 data class IncomingNotification(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
 
+    // Ringkasan yang aman untuk ditampilkan; teks mentah notifikasi tidak disimpan.
     val rawText: String,
 
-    // package name bank/e-wallet, misal "com.bca"
+    // Package name bank/e-wallet, misalnya "com.bca".
     val sourcePackage: String,
 
-    // nominal yang berhasil di-parse (nullable kalau gagal)
+    // Nominal yang berhasil di-parse (null jika belum terbaca).
     val parsedAmount: Long? = null,
 
-    // "SALDO_MASUK", "TRANSFER_KELUAR", dll
+    // Klasifikasi yang dipilih: "GAJI" atau "PEMASUKAN_LAIN".
     val parsedType: String? = null,
 
-    // "PENDING", "PROCESSED", "IGNORED"
+    // "PENDING", "PROCESSED", atau "IGNORED".
     val status: String = "PENDING",
 
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+
+    @ColumnInfo(defaultValue = "NULL")
+    val dedupeKey: String? = null,
+
+    @ColumnInfo(defaultValue = "0")
+    val unallocatedAmount: Long = 0
 )

@@ -14,6 +14,8 @@ class SavingsRepository(
 
     fun getCompletedTargets(): Flow<List<SavingsTarget>> = targetDao.getCompletedTargets()
 
+    fun getAllTargets(): Flow<List<SavingsTarget>> = targetDao.getAllTargets()
+
     suspend fun getTargetById(id: Long): SavingsTarget? = targetDao.getById(id)
 
     suspend fun getAllActiveOnce(): List<SavingsTarget> = targetDao.getAllActiveOnce()

@@ -18,13 +18,15 @@ interface AllocationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItems(items: List<AllocationItem>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertItem(item: AllocationItem): Long
+
     @Query("SELECT * FROM salary_allocations ORDER BY month DESC")
     fun getAllAllocations(): Flow<List<SalaryAllocation>>
 
     @Query("SELECT * FROM salary_allocations WHERE month = :month LIMIT 1")
     suspend fun getAllocationByMonth(month: String): SalaryAllocation?
 
-    // BARU: Reaktif untuk totalCollected
     @Query("SELECT * FROM salary_allocations WHERE month = :month LIMIT 1")
     fun observeAllocationByMonth(month: String): Flow<SalaryAllocation?>
 
@@ -37,13 +39,55 @@ interface AllocationDao {
     @Query("SELECT * FROM allocation_items WHERE allocationId = :allocationId")
     suspend fun getItemsByAllocationOnce(allocationId: Long): List<AllocationItem>
 
-    // BARU: Update amount per kategori (untuk deleteTarget & markAsBought)
-    @Query("""
-        UPDATE allocation_items 
-        SET amount = :amount 
-        WHERE allocationId = :allocationId AND categoryId = :categoryId
-    """)
+    @Query("SELECT * FROM allocation_items WHERE allocationId = :allocationId AND categoryId = :categoryId LIMIT 1")
+    suspend fun getItemByCategory(allocationId: Long, categoryId: Long): AllocationItem?
+
+    @Query("UPDATE allocation_items SET amount = :amount WHERE id = :id")
+    suspend fun setItemAmount(id: Long, amount: Long)
+
+    @Query("UPDATE allocation_items SET amount = :amount WHERE allocationId = :allocationId AND categoryId = :categoryId")
     suspend fun updateItemAmount(allocationId: Long, categoryId: Long, amount: Long)
+
+    @Query("UPDATE salary_allocations SET salaryAmount = :salaryAmount, deficitPaid = :deficitPaid WHERE id = :id")
+    suspend fun updateMonthlyTotals(id: Long, salaryAmount: Long, deficitPaid: Long)
+
+    @Transaction
+    suspend fun addToMonthlyAllocation(
+        month: String,
+        salaryAmount: Long,
+        presetId: Long?,
+        deficitPaid: Long,
+        items: List<AllocationItem>
+    ): Long {
+        val current = getAllocationByMonth(month)
+        val allocationId = if (current == null) {
+            insertFullAllocation(
+                SalaryAllocation(
+                    month = month,
+                    salaryAmount = salaryAmount,
+                    presetId = presetId,
+                    deficitPaid = deficitPaid
+                ),
+                items
+            )
+        } else {
+            updateMonthlyTotals(
+                id = current.id,
+                salaryAmount = current.salaryAmount + salaryAmount,
+                deficitPaid = current.deficitPaid + deficitPaid
+            )
+            items.forEach { item ->
+                val existingItem = getItemByCategory(current.id, item.categoryId)
+                if (existingItem == null) {
+                    insertItem(item.copy(allocationId = current.id))
+                } else {
+                    setItemAmount(existingItem.id, existingItem.amount + item.amount)
+                }
+            }
+            current.id
+        }
+        return allocationId
+    }
 
     @Transaction
     suspend fun insertFullAllocation(
@@ -51,8 +95,7 @@ interface AllocationDao {
         items: List<AllocationItem>
     ): Long {
         val allocationId = insertAllocation(allocation)
-        val itemsWithId = items.map { it.copy(allocationId = allocationId) }
-        insertItems(itemsWithId)
+        insertItems(items.map { it.copy(allocationId = allocationId) })
         return allocationId
     }
 }

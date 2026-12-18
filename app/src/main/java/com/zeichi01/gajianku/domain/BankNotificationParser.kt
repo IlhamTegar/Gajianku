@@ -19,10 +19,14 @@ object BankNotificationParser {
                 lowerText.contains("top up berhasil")
     }
 
-    fun isEarlyMonth(): Boolean {
-        val calendar = java.util.Calendar.getInstance()
-        val dayOfMonth = calendar.get(java.util.Calendar.DAY_OF_MONTH)
-        return dayOfMonth in 1..10
-//        return true
+    fun isOutgoingTransaction(text: String): Boolean {
+        val lowerText = text.lowercase()
+        return lowerText.contains("debit") ||
+                lowerText.contains("transfer keluar") ||
+                lowerText.contains("uang keluar") ||
+                lowerText.contains("pembayaran") ||
+                lowerText.contains("pembelian") ||
+                lowerText.contains("ditransfer ke")
     }
+
 }

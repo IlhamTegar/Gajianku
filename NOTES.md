@@ -1,113 +1,73 @@
-# Catatan Teknis GajianKu
+# Catatan Produk dan Alur GajianKu
 
-## Konsep Inti
+## Status Dokumen
 
-### 1. Onboarding
-- User input **nama** dan **bank/e-wallet** penerima gaji (BCA, GoPay, OVO, DANA, dll).
-- Gaji **tidak diinput manual** — dideteksi otomatis dari notifikasi.
-- Setelah onboarding, user memilih preset alokasi.
+Bagian Alur Saat Ini mencerminkan implementasi yang sudah ada. Alur Tujuan menjelaskan pekerjaan lanjutan; item yang belum ada ditandai sebagai rencana.
 
-### 2. Preset Alokasi
+## Tujuan Produk
 
-**Preset Default 1 (Standar):**
-- Orangtua: 40%
-- Biaya Hidup: 20%
-- Tabungan Wajib: 15%
-- Tabungan Darurat: 10%
-- Investasi: 10%
-- Gaya Hidup: 5%
-- **Total: 100%**
+Gajianku membantu pengguna membagi pemasukan, menjaga anggaran bulanan, menabung untuk target, dan mencatat Dana Darurat. Aplikasi mencatat alokasi secara lokal dan tidak mentransfer uang ke bank.
 
-**Preset Default 2 (Hemat):**
-- Orangtua: 35%
-- Tabungan Wajib: 25%
-- Biaya Hidup: 25%
-- Tabungan Darurat: 10%
-- Investasi: 5%
-- **Total: 100%**
+## Alur Saat Ini
 
-**Aturan:**
-- Total harus 100% — kalau tidak, tombol Simpan disabled + warning
-- User bisa edit preset default, maks 5 preset
-- Setiap kategori punya flag: apakah masuk "kantong tabungan" atau tidak
+1. Pengguna mengisi nama dan memilih bank/e-wallet pada onboarding, lalu memilih preset alokasi.
+2. NotificationListenerService membaca notifikasi dari package yang didukung: BCA, GoPay, BRI, Mandiri, DANA, dan package shell untuk simulasi.
+3. Notifikasi yang cocok dengan bank profil, terdeteksi sebagai pemasukan, serta memiliki nominal valid disimpan sebagai item PENDING di Inbox Pemasukan. Teks asli notifikasi tidak disimpan; database menyimpan ringkasan sumber dan nominal.
+4. Pengguna membuka Profil → Inbox Pemasukan lalu memilih Gaji, Pemasukan lain, atau Abaikan. Tidak ada lagi klasifikasi gaji otomatis berdasarkan tanggal 1–10.
+5. Gaji yang disetujui dibagi dengan preset yang tercatat pada alokasi bulanan. Pembayaran gaji tambahan pada bulan yang sama dijumlahkan ke alokasi tersebut. Defisit aktif dipotong dari porsi Tabungan Wajib, Dana Darurat diperbarui, lalu sisa Tabungan Wajib dibagikan melalui SavingsDistributor.
+6. Pemasukan lain yang disetujui dibagi 50:50 ke Dana Darurat dan Tabungan Wajib; bagian Tabungan Wajib memakai SavingsDistributor. Sisa yang belum dapat masuk ke target dicatat pada item inbox. Pembagian target dibatasi pada kebutuhan masing-masing target, dan sisa pembulatan tidak membuat saldo melewati target.
+7. Status proses, jenis pemasukan, dan transaksi terbaru terlihat pada bagian Riwayat Inbox. Kegagalan pemrosesan tidak mengubah saldo dan transaksi tetap menunggu tinjauan.
+8. Pengguna juga dapat mencatat/menghapus pengeluaran, melihat sisa Biaya Hidup dan total Investasi, mengelola target, menandai target dibeli, serta memakai Dana Darurat.
 
-### 3. Kategori Tetap
+### Deduplikasi dan Penyimpanan
 
-| Kategori | Masuk Kantong Tabungan? | Keterangan |
-|---|---|---|
-| Orangtua | Tidak | Transfer rutin |
-| Biaya Hidup | Tidak | Kebutuhan sehari-hari |
-| Tabungan Wajib | Ya | Untuk target beli (laptop, motor, dll) |
-| Tabungan Darurat | Ya | Hanya untuk bencana/kejadian tak terduga |
-| Investasi | Tidak | Nilai bisa naik/turun, bukan tabungan |
-| Gaya Hidup | Tidak | Jajan/nongkrong (opsional) |
+Setiap kandidat pemasukan memiliki dedupeKey unik dari sumber, key notifikasi Android, waktu notifikasi, dan teks notifikasi. Key disimpan pada Room agar notifikasi yang sama tidak masuk lagi setelah service dimulai ulang. Tabel IncomingNotification memakai ringkasan sintetis; konten mentah notifikasi tidak disimpan. Migrasi database 5→6 menambahkan dedupeKey dan nilai Tabungan Wajib yang belum tersalurkan tanpa menghapus data yang ada.
 
-### 4. Prioritas Target Tabungan
+## Alur Tujuan Berikutnya
 
-- **Tinggi** — wajib dipenuhi dulu
-- **Sedang** — dipenuhi setelah Tinggi aman
-- **Rendah** — sisa terakhir
+### A. Persiapan Akun
 
-**Aturan alokasi:**
-- Level Tinggi diisi dulu sampai penuh, baru Sedang, baru Rendah
-- Kalau uang tidak cukup di satu level, dibagi proporsional ke semua target di level itu
-- Kalau level atas belum penuh, tidak "bocor" ke level bawah
-- Urutan default: berdasarkan waktu dibuat
-- User bisa drag-and-drop untuk mengubah urutan manual
+1. Jelaskan izin Notification Access, sediakan tombol untuk membuka pengaturan Android dan tunjukkan statusnya. Pengguna tetap dapat memakai fitur lain tanpa izin.
+2. Sediakan pengaturan bank, tanggal/periode gajian, preset aktif, serta kebijakan pemasukan lain.
+3. Izinkan otomatisasi hanya untuk pola transaksi dengan keyakinan tinggi dan pilihan pengguna; transaksi lain tetap menunggu konfirmasi.
 
-### 5. Auto-Detect Saldo Masuk
+### B. Inbox dan Koreksi
 
-- Pakai `NotificationListenerService` (native Android)
-- Filter notifikasi dari app bank/e-wallet (whitelist package)
-- Parse teks notifikasi dengan regex per bank
-- Kalau terdeteksi "saldo masuk" / "kredit" / "menerima" → trigger alokasi otomatis
-- Simpan raw text + hasil parse ke DB untuk audit
+1. Tampilkan sumber, nominal, waktu, serta status tiap kandidat dan beri alasan bila parser tidak dapat mengenali transaksi.
+2. Tambahkan koreksi/undo untuk transaksi yang sudah diterapkan dengan membalik seluruh entri ledger terkait secara atomik.
+3. Sediakan pencatatan pemasukan manual ketika notifikasi tidak tersedia atau gagal dibaca.
+4. Tetapkan retensi riwayat dan berikan cara menghapus data transaksi.
 
-**Bank yang didukung saat ini:**
-- BCA (`com.bca`)
-- GoPay (`com.gojek.gopay`)
-- BRI (`id.co.bri.brimo`)
-- Mandiri (`com.bankmandiri.mandiri`)
-- DANA (`id.dana`)
-- Simulasi ADB (`com.android.shell`) — untuk testing
+### C. Anggaran dan Saldo
 
-**Aturan deteksi gaji:**
-- Notifikasi masuk tanggal **1–10** → dianggap **gaji** → dialokasikan ke preset
-- Notifikasi masuk tanggal **> 10** → dianggap **pemasukan lain** → dibagi 50% ke Tabungan Darurat, 50% ke Tabungan Wajib (target)
+1. Tampilkan Home sebagai ringkasan bulan: pemasukan, alokasi kategori, pengeluaran, sisa Biaya Hidup, Tabungan Wajib belum tersalurkan, target, Dana Darurat, dan defisit.
+2. Buat ledger yang dapat merekonsiliasi setiap saldo dari transaksi asal.
+3. Beri peringatan pengeluaran yang melebihi alokasi kategori tanpa mengubah saldo secara diam-diam.
+4. Saat target dibeli, validasi harga aktual; bila harga lebih tinggi, debit sumber dana yang dipilih dan catat sisa sebagai defisit. Pastikan aksi beli dapat di-undo dan tidak terduplikasi.
+5. Pertahankan kebijakan multi-gaji saat preset berubah: alokasi bulanan memakai preset dari pembayaran pertama bulan tersebut.
 
-### 6. Distribusi Tabungan Wajib ke Target
+## Invarian dan Kriteria Penerimaan
 
-- Setelah alokasi gaji, Tabungan Wajib (misal 15% dari gaji) didistribusikan ke target aktif.
-- Menggunakan `SavingsDistributor` dengan prioritas T/S/R.
-- Target yang sudah penuh otomatis berubah status ke `SIAP_DIBELI`.
+- Satu key notifikasi hanya menghasilkan satu item inbox.
+- Pemasukan yang belum dikonfirmasi tidak mengubah saldo.
+- Pengguna hanya bisa menerapkan item berstatus PENDING; item diproses tidak dapat diterapkan ulang.
+- Setiap persetujuan pemasukan dan perubahan saldo terkait disimpan sebagai satu transaksi Room.
+- Beberapa pembayaran gaji pada bulan sama menambah total gaji dan nominal item kategori, bukan ditolak atau diproses ganda.
+- Pembayaran defisit tidak melebihi saldo defisit dan mengurangi porsi Tabungan Wajib sebelum distribusi ke target.
+- Tabungan Wajib yang tidak terserap target ditampilkan sebagai belum tersalurkan dan tidak dipindahkan diam-diam ke Dana Darurat.
+- Pengguna dapat memakai aplikasi tanpa Notification Access.
 
-### 7. Tabungan Darurat
+## Kesenjangan yang Masih Ada
 
-- Saldo terpisah dari Tabungan Wajib.
-- Disembunyikan di menu Profile (agar tidak tergoda).
-- User bisa "Pakai Dana Darurat" dengan mencatat nominal + keterangan.
-- History pemakaian tersimpan.
+- Semua pemasukan yang dikenali perlu ditinjau manual; belum ada konfigurasi tanggal gajian atau klasifikasi otomatis berkeyakinan tinggi.
+- Key deduplikasi berbasis key/time/text notifikasi; aplikasi belum memakai ID transaksi asli dari bank jika tersedia.
+- Status sudah diproses tidak memiliki alur koreksi atau undo.
+- Pengaturan masih berupa placeholder dan belum menyediakan status izin Notification Access.
+- Data Tabungan Wajib belum tersalurkan dicatat pada baris pemasukan, belum sebagai ledger saldo terpisah.
+- Penanganan harga aktual target dan pembelian masih perlu audit agar debit, pengembalian sisa, dan defisit konsisten.
+- Parser memakai pola umum, belum diuji otomatis terhadap variasi format notifikasi tiap bank.
+- Riwayat inbox dibatasi 100 transaksi terbaru di layar.
 
-## Skema Database
+## Data Saat Ini
 
-- `users` — profil, nama, bank, gaji bulanan
-- `presets` — nama preset, is_default
-- `preset_items` — preset_id, kategori, persentase
-- `categories` — fixed: Orangtua, Biaya Hidup, Tab. Wajib, Tab. Darurat, Investasi, Gaya Hidup
-- `savings_targets` — nama, target_dana, terkumpul, prioritas, status, sort_order
-- `salary_allocations` — bulan, gaji, preset_id, total, deficit_paid
-- `allocation_items` — allocation_id, kategori, nominal
-- `incoming_notifs` — raw text, parsed nominal, sumber, timestamp, status
-- `expenses` — pencatatan pengeluaran (kategori, nominal, bulan)
-- `emergency_fund` — saldo darurat (single row)
-- `emergency_fund_history` — riwayat pakai/tambah darurat
-- `global_deficit` — total minus global (single row)
-- `deficit_history` — riwayat tambah/bayar minus
-- `app_notifications` — log notifikasi yang dikirim ke user
-
-## Catatan Penting
-
-- **Investasi BUKAN tabungan** — dipisah karena nilai fluktuatif
-- **Tabungan Wajib vs Darurat** — dibedakan: Wajib untuk target, Darurat untuk bencana
-- **Auto-transfer ditunda** — butuh izin payment, fokus dulu ke alokasi & tracking
-- **Bug yang diketahui** — lihat BUGS.md
+Room menyimpan profil, preset, kategori, target, alokasi dan item alokasi, defisit dan riwayatnya, notifikasi masuk/aplikasi, dana darurat dan riwayatnya, serta pengeluaran. Lihat AppDatabase.kt dan entity pada data/local/entity. Versi database saat ini 6.

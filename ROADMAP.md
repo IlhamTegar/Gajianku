@@ -1,69 +1,49 @@
 # Roadmap GajianKu
 
-## Fase 1 — Fondasi ✅ SELESAI
+Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifikasi. Item yang direncanakan tetap belum selesai sampai diuji.
 
-### Setup
-- [x] Install Android Studio
-- [x] Buat project Kotlin + Compose
-- [x] Setup repo GitHub
-- [x] Dokumentasi (README, NOTES, ROADMAP)
+## Selesai pada Tahap Inbox Pemasukan
 
-### Database & Logic
-- [x] Skema Room (entity, DAO, database)
-- [x] Logic validasi preset (total = 100%)
-- [x] Logic alokasi gaji (gaji + preset → breakdown)
-- [x] Logic bagi kantong tabungan (prioritas T/S/R)
-- [x] Unit test untuk logic inti
-- [x] Repository layer
-- [x] Expense tracking
+- [x] NotificationListener menyaring sumber yang dikenal dan pemasukan dengan nominal valid.
+- [x] Pemasukan disimpan sebagai PENDING dan tidak mengubah saldo sebelum dipilih pengguna.
+- [x] Inbox Profil menampilkan item tertunda dan riwayat 100 transaksi terbaru.
+- [x] Pengguna dapat menerapkan item sebagai Gaji, Pemasukan lain, atau mengabaikannya.
+- [x] Deduplikasi persisten memakai dedupeKey unik; teks asli notifikasi tidak disimpan.
+- [x] Migrasi Room v5→v6 mempertahankan tabel lama dan menambahkan data inbox yang dibutuhkan.
+- [x] Gaji tambahan dalam bulan berjalan dijumlahkan pada alokasi yang sama.
+- [x] Defisit aktif dibayar dari porsi Tabungan Wajib sebelum distribusi target.
+- [x] Pemasukan lain membagi 50:50 ke Dana Darurat dan Tabungan Wajib; distribusi memakai prioritas target dan tidak mengisi target melebihi kebutuhannya.
+- [x] Penyimpanan status inbox, alokasi, dana darurat, defisit, dan saldo target berlangsung dalam transaksi Room.
+- [x] :app:compileDebugKotlin berhasil dijalankan.
 
-## Fase 2 — UI Dasar ✅ SELESAI
+## Berikutnya: Kendali Pengguna
 
-- [x] Onboarding (input nama & pilih bank)
-- [x] Home (tampilkan alokasi bulan ini + grafik donat)
-- [x] Preset management (pilih preset)
-- [x] Target tabungan (list, tambah, prioritas, drag-and-drop)
-- [x] Catatan pengeluaran (mutasi harian)
-- [x] Profile (info user, tabungan darurat)
-- [x] Hapus catatan & target
-- [x] Total dana terkumpul (Target)
-- [x] Sisa biaya hidup & total investasi (Catatan)
+- [ ] Tambahkan panduan izin Notification Access dan status aktif/nonaktif pada aplikasi.
+- [ ] Buat Pengaturan untuk bank, tanggal gajian, preset aktif, dan pembagian pemasukan lain.
+- [ ] Tambahkan koreksi dan undo untuk transaksi yang sudah diterapkan.
+- [ ] Tambahkan input pemasukan manual bila notifikasi tidak terbaca.
+- [ ] Tampilkan pesan kegagalan parser dan alasan status transaksi yang mudah dipahami.
 
-## Fase 3 — Auto-Detect ✅ SELESAI
+## Berikutnya: Keuangan yang Dapat Direkonsiliasi
 
-- [x] NotificationListenerService setup
-- [x] Izin notifikasi ke user
-- [x] Whitelist package bank/e-wallet
-- [x] Regex parser BCA
-- [x] Trigger alokasi otomatis
-- [x] Distribusi otomatis ke target
-- [x] Test dengan notifikasi ADB
-- [ ] Regex parser GoPay (belum diuji)
-- [ ] Regex parser bank lain (Mandiri, OVO, DANA)
+- [ ] Pisahkan saldo Tabungan Wajib belum tersalurkan sebagai ledger, bukan hanya metadata pada transaksi inbox.
+- [ ] Audit pembelian target agar harga aktual, pengurangan tabungan, pengembalian sisa, dan defisit konsisten.
+- [ ] Buat ringkasan Home untuk pemasukan, alokasi, pengeluaran, saldo target, Dana Darurat, dan defisit.
+- [ ] Tentukan retensi riwayat inbox serta penghapusan data.
+- [ ] Audit alokasi saat preset diubah dan saat pembayaran gaji datang pada akhir/awal bulan.
 
-## Fase 4 — Perbaikan Bug & Polish 🚧 SEDANG BERJALAN
+## Verifikasi dan Rilis
 
-- [ ] Perbaiki bug alokasi dobel (sebagian sudah)
-- [ ] Perbaiki bug gaji tersimpan 8jt bukan 80jt
-- [ ] Saldo Catatan refresh otomatis (tanpa tutup-buka app)
-- [ ] Home refresh otomatis setelah notifikasi
-- [ ] Simpan presetId pilihan user (bukan default)
-- [ ] Test ulang drag-and-drop target
-- [ ] UI Profile menjadi menu (Pengaturan, Ubah Bank, Tanggal Gajian)
-- [ ] Halaman "Siap Dibeli" untuk target yang sudah penuh
-- [ ] Global Deficit UI
+- [ ] Tambahkan unit test parser untuk format tiap bank dan klasifikasi pemasukan.
+- [ ] Tambahkan tes repository/database untuk deduplikasi, multi-gaji, kegagalan, dan rollback.
+- [ ] Jalankan tes otomatis dan uji pada perangkat/emulator.
+- [ ] Uji migrasi dari database v5 yang berisi data nyata.
+- [ ] Jalankan build release dan tinjau privasi sebelum publikasi.
 
-## Fase 5 — Portfolio & Publikasi
+## Fitur Lanjutan
 
-- [ ] Screenshot semua screen
-- [ ] Demo video (1-2 menit)
-- [ ] README final dengan screenshot
-- [ ] Publish ke Play Store (internal testing)
-
-## Fase 6 — Fitur Lanjutan (Opsional)
-
-- [ ] Notifikasi reminder alokasi
-- [ ] Statistik & chart tambahan
-- [ ] Backup/restore
-- [ ] Export CSV/PDF
-- [ ] Auto-transfer (butuh payment gateway)
+- [ ] Statistik tren bulanan dan kategori.
+- [ ] Ekspor CSV/PDF.
+- [ ] Backup dan pemulihan data.
+- [ ] Pengingat dan notifikasi ringkasan.
+- [ ] Transfer otomatis hanya jika tersedia mekanisme resmi dan aman.

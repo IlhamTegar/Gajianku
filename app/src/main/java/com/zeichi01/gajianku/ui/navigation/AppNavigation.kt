@@ -30,11 +30,13 @@ import com.zeichi01.gajianku.domain.AllocationResult
 import com.zeichi01.gajianku.ui.screen.CatatanScreen
 import com.zeichi01.gajianku.ui.screen.EmergencyFundScreen
 import com.zeichi01.gajianku.ui.screen.HomeScreen
+import com.zeichi01.gajianku.ui.screen.IncomeInboxScreen
 import com.zeichi01.gajianku.ui.screen.PlaceholderScreen
 import com.zeichi01.gajianku.ui.screen.ProfileScreen
 import com.zeichi01.gajianku.ui.screen.TargetScreen
 import com.zeichi01.gajianku.ui.screen.TargetHistoryScreen
 import com.zeichi01.gajianku.ui.viewmodel.CatatanViewModel
+import com.zeichi01.gajianku.ui.viewmodel.IncomeViewModel
 import com.zeichi01.gajianku.ui.viewmodel.ProfileViewModel
 import com.zeichi01.gajianku.ui.viewmodel.TargetViewModel
 
@@ -46,6 +48,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Emergency : Screen("emergency", "Darurat", Icons.Default.Warning)
     object Settings : Screen("settings", "Pengaturan", Icons.Default.Settings)
     object TargetHistory : Screen("target_history", "Riwayat Target", Icons.Default.History)
+    object IncomeInbox : Screen("income_inbox", "Inbox Pemasukan", Icons.Default.List)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,6 +100,17 @@ fun AppNavigation(
     )
     val emergencyFund by profileViewModel.emergencyFund.collectAsStateWithLifecycle()
     val emergencyHistory by profileViewModel.emergencyHistory.collectAsStateWithLifecycle()
+
+    val incomeViewModel: IncomeViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return IncomeViewModel(db) as T
+            }
+        }
+    )
+    val incoming by incomeViewModel.incoming.collectAsStateWithLifecycle()
+    val incomeMessage by incomeViewModel.message.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = {
@@ -171,7 +185,19 @@ fun AppNavigation(
                     user = user,
                     onNavigateToEmergencyFund = { navController.navigate(Screen.Emergency.route) },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
-                    onNavigateToHistory = { navController.navigate(Screen.TargetHistory.route) }
+                    onNavigateToHistory = { navController.navigate(Screen.TargetHistory.route) },
+                    onNavigateToIncomeInbox = { navController.navigate(Screen.IncomeInbox.route) }
+                )
+            }
+            composable(Screen.IncomeInbox.route) {
+                IncomeInboxScreen(
+                    incoming = incoming,
+                    message = incomeMessage,
+                    onApplyAsSalary = incomeViewModel::applyAsSalary,
+                    onApplyAsOther = incomeViewModel::applyAsOtherIncome,
+                    onIgnore = incomeViewModel::ignore,
+                    onMessageShown = incomeViewModel::clearMessage,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
             composable(Screen.Emergency.route) {
