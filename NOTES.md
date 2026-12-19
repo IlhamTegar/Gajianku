@@ -12,17 +12,17 @@ Gajianku membantu pengguna membagi pemasukan, menjaga anggaran bulanan, menabung
 
 1. Pengguna mengisi nama dan memilih bank/e-wallet pada onboarding, lalu memilih preset alokasi.
 2. NotificationListenerService membaca notifikasi dari package yang didukung: BCA, GoPay, BRI, Mandiri, DANA, dan package shell untuk simulasi.
-3. Notifikasi yang cocok dengan bank profil, terdeteksi sebagai pemasukan, serta memiliki nominal valid disimpan sebagai item PENDING di Inbox Pemasukan. Teks asli notifikasi tidak disimpan; database menyimpan ringkasan sumber dan nominal.
-4. Pengguna membuka Profil → Inbox Pemasukan lalu memilih Gaji, Pemasukan lain, atau Abaikan. Tidak ada lagi klasifikasi gaji otomatis berdasarkan tanggal 1–10.
+3. Notifikasi dari bank profil yang terdeteksi sebagai pemasukan dan memiliki nominal valid disimpan sebagai item PENDING. Jika nominal gagal dibaca, Inbox menyimpan status PARSE_FAILED dan alasan generik tanpa teks notifikasi mentah; pengguna dapat mengisi nominal untuk mengembalikannya ke tinjauan.
+4. Pengguna membuka Profil → Inbox Pemasukan lalu memilih Gaji, Pemasukan lain, atau Abaikan. Jika notifikasi tidak terbaca, pengguna dapat mencatat nominal manual; item tetap berstatus PENDING sampai diklasifikasikan. Tidak ada klasifikasi gaji otomatis berdasarkan tanggal gajian.
 5. Gaji yang disetujui dibagi dengan preset yang tercatat pada alokasi bulanan. Pembayaran gaji tambahan pada bulan yang sama dijumlahkan ke alokasi tersebut. Defisit aktif dipotong dari porsi Tabungan Wajib, Dana Darurat diperbarui, lalu sisa Tabungan Wajib dibagikan melalui SavingsDistributor.
-6. Pemasukan lain yang disetujui dibagi 50:50 ke Dana Darurat dan Tabungan Wajib; bagian Tabungan Wajib memakai SavingsDistributor. Sisa yang belum dapat masuk ke target dicatat pada item inbox. Pembagian target dibatasi pada kebutuhan masing-masing target, dan sisa pembulatan tidak membuat saldo melewati target.
-7. Status proses, jenis pemasukan, dan transaksi terbaru terlihat pada bagian Riwayat Inbox. Kegagalan pemrosesan tidak mengubah saldo dan transaksi tetap menunggu tinjauan.
+6. Pemasukan lain yang disetujui dibagi menurut rasio Dana Darurat yang diatur pengguna (0–100%) dan sisanya ke Tabungan Wajib; bagian Tabungan Wajib memakai SavingsDistributor. Sisa yang belum dapat masuk ke target dicatat pada item inbox. Pembagian target dibatasi pada kebutuhan masing-masing target, dan sisa pembulatan tidak membuat saldo melewati target.
+7. Status proses, jenis pemasukan, dan transaksi terbaru terlihat pada bagian Riwayat Inbox. Kegagalan pemrosesan tidak mengubah saldo dan transaksi tetap menunggu tinjauan. Transaksi yang diterapkan pada versi yang mendukung snapshot dapat dibatalkan dari riwayat; saldo terkait harus belum berubah sejak transaksi diterapkan, atau pembatalan ditolak.
 8. Pengguna dapat membuka Pengaturan untuk mengganti bank/e-wallet, memilih tanggal gajian, dan melihat status Notification Access. Status izin diperbarui saat pengguna kembali dari pengaturan Android.
 9. Pengguna juga dapat mencatat/menghapus pengeluaran, melihat sisa Biaya Hidup dan total Investasi, mengelola target, menandai target dibeli, serta memakai Dana Darurat.
 
 ### Deduplikasi dan Penyimpanan
 
-Setiap kandidat pemasukan memiliki dedupeKey unik dari sumber, key notifikasi Android, waktu notifikasi, dan teks notifikasi. Key disimpan pada Room agar notifikasi yang sama tidak masuk lagi setelah service dimulai ulang. Tabel IncomingNotification memakai ringkasan sintetis; konten mentah notifikasi tidak disimpan. Migrasi database 5→6 menambahkan dedupeKey dan nilai Tabungan Wajib yang belum tersalurkan; migrasi 6→7 menambahkan payday opsional. Keduanya mempertahankan data lama.
+Setiap kandidat pemasukan memiliki dedupeKey unik dari sumber, key notifikasi Android, waktu notifikasi, dan teks notifikasi. Key disimpan pada Room agar notifikasi yang sama tidak masuk lagi setelah service dimulai ulang. Tabel IncomingNotification memakai ringkasan sintetis; konten mentah notifikasi tidak disimpan. Migrasi database 5→6 menambahkan dedupeKey dan nilai Tabungan Wajib yang belum tersalurkan; 6→7 menambahkan payday opsional; 7→8 menambahkan catatan efek pemasukan; 8→9 menambahkan penanda ketersediaan undo; 9→10 menambahkan rasio Dana Darurat untuk pemasukan lain; 10→11 menambahkan alasan parser. Migrasi menambah tabel/kolom tanpa menghapus data lama.
 
 Listener tidak menjalankan polling berkala. Android memanggil service saat notifikasi diposting; package, isi, arah transaksi, nominal, dan bank profil diperiksa sebelum satu baris kandidat disimpan. Saat aplikasi dibuka, satu query database menghapus semua item inbox (PENDING, PROCESSED, dan IGNORED) yang lebih lama dari 30 hari. Pembersihan tidak memakai polling berkala. Layar tetap menampilkan maksimal 100 item terbaru.
 
@@ -31,14 +31,14 @@ Listener tidak menjalankan polling berkala. Android memanggil service saat notif
 ### A. Persiapan Akun
 
 1. Panduan izin Notification Access sudah tersedia di Pengaturan; pengguna tetap dapat memakai fitur lain tanpa izin.
-2. Pengaturan bank dan tanggal gajian sudah tersedia. Pengaturan preset aktif serta kebijakan pemasukan lain masih perlu ditambahkan.
+2. Pengaturan bank, tanggal gajian, preset aktif, dan rasio pembagian pemasukan lain tersedia di Pengaturan.
 3. Izinkan otomatisasi hanya untuk pola transaksi dengan keyakinan tinggi dan pilihan pengguna; transaksi lain tetap menunggu konfirmasi.
 
 ### B. Inbox dan Koreksi
 
 1. Tampilkan sumber, nominal, waktu, serta status tiap kandidat dan beri alasan bila parser tidak dapat mengenali transaksi.
-2. Tambahkan koreksi/undo untuk transaksi yang sudah diterapkan dengan membalik seluruh entri ledger terkait secara atomik.
-3. Sediakan pencatatan pemasukan manual ketika notifikasi tidak tersedia atau gagal dibaca.
+2. Undo pemasukan yang diterapkan pada versi 9+ tersedia dari riwayat inbox. Repository memvalidasi saldo hasil setelah penerapan sebelum membaliknya secara atomik; perubahan lanjutan pada akun terkait membuat undo ditolak. Transaksi lama tanpa catatan efek tidak dapat di-undo.
+3. Pencatatan pemasukan manual tersedia ketika notifikasi tidak tersedia atau gagal dibaca.
 4. Retensi inbox 30 hari dijalankan saat aplikasi dibuka; sediakan cara bagi pengguna untuk menghapus data transaksi secara manual.
 
 ### C. Anggaran dan Saldo
@@ -62,10 +62,10 @@ Listener tidak menjalankan polling berkala. Android memanggil service saat notif
 
 ## Kesenjangan yang Masih Ada
 
-- Semua pemasukan yang dikenali perlu ditinjau manual; belum ada konfigurasi tanggal gajian atau klasifikasi otomatis berkeyakinan tinggi.
+- Semua pemasukan, termasuk input manual, perlu ditinjau sebelum saldo berubah; tanggal gajian belum dipakai untuk klasifikasi otomatis.
 - Key deduplikasi berbasis key/time/text notifikasi; aplikasi belum memakai ID transaksi asli dari bank jika tersedia.
-- Status sudah diproses tidak memiliki alur koreksi atau undo.
-- Pengaturan bank, tanggal gajian, dan status Notification Access sudah ada; preset aktif serta aturan pemasukan lain belum dapat diubah di sana.
+- Undo hanya tersedia untuk transaksi dengan snapshot efek dari versi 9+; transaksi lama tidak memiliki rincian yang aman untuk dibalik.
+- Pengaturan bank, tanggal gajian, status Notification Access, preset aktif, dan rasio pemasukan lain dapat diubah di Pengaturan.
 - Data Tabungan Wajib belum tersalurkan dicatat pada baris pemasukan, belum sebagai ledger saldo terpisah.
 - Penanganan harga aktual target dan pembelian masih perlu audit agar debit, pengembalian sisa, dan defisit konsisten.
 - Parser memakai pola umum, belum diuji otomatis terhadap variasi format notifikasi tiap bank.
@@ -73,4 +73,4 @@ Listener tidak menjalankan polling berkala. Android memanggil service saat notif
 
 ## Data Saat Ini
 
-Room menyimpan profil, preset, kategori, target, alokasi dan item alokasi, defisit dan riwayatnya, notifikasi masuk/aplikasi, dana darurat dan riwayatnya, serta pengeluaran. Lihat AppDatabase.kt dan entity pada data/local/entity. Versi database saat ini 7.
+Room menyimpan profil, preset, kategori, target, alokasi dan item alokasi, defisit dan riwayatnya, notifikasi masuk/aplikasi, dana darurat dan riwayatnya, serta pengeluaran. Lihat AppDatabase.kt dan entity pada data/local/entity. Versi database saat ini 11.

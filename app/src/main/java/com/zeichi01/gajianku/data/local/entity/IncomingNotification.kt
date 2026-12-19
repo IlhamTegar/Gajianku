@@ -34,5 +34,10 @@ data class IncomingNotification(
     val dedupeKey: String? = null,
 
     @ColumnInfo(defaultValue = "0")
-    val unallocatedAmount: Long = 0
+    val unallocatedAmount: Long = 0,
+
+    @ColumnInfo(defaultValue = "0")
+    val undoAvailable: Boolean = false,
+
+    val parseError: String? = null
 )

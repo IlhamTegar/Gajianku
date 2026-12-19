@@ -27,6 +27,12 @@ interface AllocationDao {
     @Query("SELECT * FROM salary_allocations WHERE month = :month LIMIT 1")
     suspend fun getAllocationByMonth(month: String): SalaryAllocation?
 
+    @Query("DELETE FROM salary_allocations WHERE month = :month")
+    suspend fun deleteAllocationByMonth(month: String)
+
+    @Query("DELETE FROM allocation_items WHERE allocationId = :allocationId AND categoryId = :categoryId")
+    suspend fun deleteItemByCategory(allocationId: Long, categoryId: Long)
+
     @Query("SELECT * FROM salary_allocations WHERE month = :month LIMIT 1")
     fun observeAllocationByMonth(month: String): Flow<SalaryAllocation?>
 

@@ -11,6 +11,7 @@ import com.zeichi01.gajianku.data.local.dao.AllocationDao
 import com.zeichi01.gajianku.data.local.dao.CategoryDao
 import com.zeichi01.gajianku.data.local.dao.DeficitDao
 import com.zeichi01.gajianku.data.local.dao.EmergencyFundDao
+import com.zeichi01.gajianku.data.local.dao.IncomeUndoEffectDao
 import com.zeichi01.gajianku.data.local.dao.ExpenseDao
 import com.zeichi01.gajianku.data.local.dao.NotificationDao
 import com.zeichi01.gajianku.data.local.dao.PresetDao
@@ -25,6 +26,7 @@ import com.zeichi01.gajianku.data.local.entity.EmergencyFundHistory
 import com.zeichi01.gajianku.data.local.entity.Expense
 import com.zeichi01.gajianku.data.local.entity.GlobalDeficit
 import com.zeichi01.gajianku.data.local.entity.IncomingNotification
+import com.zeichi01.gajianku.data.local.entity.IncomeUndoEffect
 import com.zeichi01.gajianku.data.local.entity.Preset
 import com.zeichi01.gajianku.data.local.entity.PresetItem
 import com.zeichi01.gajianku.data.local.entity.SalaryAllocation
@@ -46,9 +48,10 @@ import com.zeichi01.gajianku.data.local.entity.User
         AppNotification::class,
         EmergencyFund::class,
         EmergencyFundHistory::class,
-        Expense::class
+        Expense::class,
+        IncomeUndoEffect::class
     ],
-    version = 7,
+    version = 11,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -61,6 +64,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun allocationDao(): AllocationDao
     abstract fun deficitDao(): DeficitDao
     abstract fun notificationDao(): NotificationDao
+    abstract fun incomeUndoEffectDao(): IncomeUndoEffectDao
     abstract fun emergencyFundDao(): EmergencyFundDao
     abstract fun expenseDao(): ExpenseDao
 
@@ -85,6 +89,48 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS income_undo_effects (
+                        notificationId INTEGER NOT NULL,
+                        fieldKey TEXT NOT NULL,
+                        beforeValue TEXT,
+                        afterValue TEXT,
+                        PRIMARY KEY(notificationId, fieldKey),
+                        FOREIGN KEY(notificationId) REFERENCES incoming_notifications(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_income_undo_effects_notificationId ON income_undo_effects(notificationId)"
+                )
+            }
+        }
+
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE incoming_notifications ADD COLUMN undoAvailable INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE users ADD COLUMN otherIncomeEmergencyPercent INTEGER NOT NULL DEFAULT 50"
+                )
+            }
+        }
+
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE incoming_notifications ADD COLUMN parseError TEXT")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -95,7 +141,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gajianku.db"
                 )
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = instance

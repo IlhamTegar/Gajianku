@@ -20,10 +20,10 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 
 ## Berikutnya: Kendali Pengguna
 
-- [ ] Tambahkan pengaturan preset aktif dan kebijakan pembagian pemasukan lain.
-- [ ] Tambahkan koreksi dan undo untuk transaksi yang sudah diterapkan.
-- [ ] Tambahkan input pemasukan manual bila notifikasi tidak terbaca.
-- [ ] Tampilkan pesan kegagalan parser dan alasan status transaksi yang mudah dipahami.
+- [x] Tambahkan pengaturan preset aktif dan rasio pembagian pemasukan lain.
+- [x] Tambahkan undo untuk transaksi pemasukan dengan pemeriksaan konflik saldo dan kembalikan transaksi ke status tinjauan.
+- [x] Tambahkan input pemasukan manual yang masuk ke Inbox sebagai PENDING sebelum saldo berubah.
+- [x] Simpan alasan nominal pemasukan yang tidak terbaca tanpa teks notifikasi mentah dan sediakan koreksi nominal dari Inbox.
 
 ## Berikutnya: Keuangan yang Dapat Direkonsiliasi
 
@@ -35,11 +35,11 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 
 ## Verifikasi dan Rilis
 
-- [x] Tes unit untuk parser umum, package bank, pembagian prioritas, serta batas kebutuhan target: 9 passed.
+- [x] Tes unit untuk parser umum, package bank, pembagian prioritas, serta batas kebutuhan target: 10 passed.
 - [ ] Tambahkan unit test untuk format khusus setiap bank dan klasifikasi pemasukan.
-- [ ] Tambahkan tes repository/database untuk deduplikasi, multi-gaji, kegagalan, dan rollback.
-- [ ] Jalankan tes instrumentasi dan uji alur pada perangkat/emulator; saat ini tidak ada perangkat tersambung.
-- [ ] Uji migrasi berurutan dari database v5 ke v7 yang berisi data nyata.
+- [x] Tes repository/database untuk deduplikasi, multi-gaji, kegagalan/rollback, undo gaji dan pemasukan lain, rasio pemasukan lain, preset aktif, input manual, serta penolakan konflik: 15 tes instrumentasi lulus.
+- [ ] Uji alur UI manual pada perangkat/emulator setelah tes repository Room lulus.
+- [ ] Uji migrasi berurutan dari database v5 ke v11 yang berisi data nyata.
 - [ ] Jalankan build release dan tinjau privasi sebelum publikasi.
 
 ## Retensi Inbox

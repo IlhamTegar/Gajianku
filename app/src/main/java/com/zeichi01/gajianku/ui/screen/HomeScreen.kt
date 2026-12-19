@@ -1,25 +1,30 @@
-/*
- * CATATAN PERUBAHAN:
- * 1. Menghapus parameter remainingLivingCost.
- * 2. Menghapus Card "Sisa Biaya Hidup" dari LazyColumn.
- */
 package com.zeichi01.gajianku.ui.screen
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zeichi01.gajianku.data.local.entity.User
@@ -27,172 +32,287 @@ import com.zeichi01.gajianku.domain.AllocationResult
 import java.text.NumberFormat
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     user: User,
     allocation: AllocationResult?,
-    onChangePresetClick: () -> Unit
+    remainingLivingCost: Long,
+    emergencyBalance: Long,
+    targetBalance: Long,
+    activeTargetCount: Int,
+    pendingIncomeCount: Int,
+    onChangePresetClick: () -> Unit,
+    onOpenIncomeInbox: () -> Unit
 ) {
-    val formatter = NumberFormat.getCurrencyInstance(Locale("in", "ID"))
+    val formatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID")).apply {
+        maximumFractionDigits = 0
+        minimumFractionDigits = 0
+    }
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Dashboard") })
+            TopAppBar(title = { Text("Ringkasan") })
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // --- BAGIAN 1: SAMBUTAN ---
+            item {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    Text(
+                        text = "Halo, " + user.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Ringkasan keuangan bulan ini",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Gaji bulanan (profil)",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            formatter.format(user.monthlySalary),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            "Nominal gaji yang tersimpan pada profil pengguna",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+
             item {
                 Text(
-                    text = "Halo, ${user.name}! 👋",
-                    style = MaterialTheme.typography.headlineSmall
+                    "Posisi keuangan",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Gaji Bulanan: ${formatter.format(user.monthlySalary)}",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SummaryCard(
+                        title = "Sisa biaya hidup",
+                        value = if (allocation == null) "Belum ada alokasi" else formatter.format(remainingLivingCost),
+                        modifier = Modifier.weight(1f)
+                    )
+                    SummaryCard(
+                        title = "Dana darurat",
+                        value = formatter.format(emergencyBalance),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SummaryCard(
+                        title = "Terkumpul untuk target",
+                        value = formatter.format(targetBalance),
+                        modifier = Modifier.weight(1f)
+                    )
+                    SummaryCard(
+                        title = "Target aktif",
+                        value = activeTargetCount.toString(),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
-            if (allocation != null) {
-                // --- BAGIAN 2: HEADER PRESET ---
-                item {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Alokasi Bulan Ini:", style = MaterialTheme.typography.titleMedium)
-
-                        TextButton(onClick = onChangePresetClick) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Ganti Preset",
-                                modifier = Modifier.size(18.dp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                if (pendingIncomeCount == 0) {
+                                    "Inbox pemasukan"
+                                } else {
+                                    "$pendingIncomeCount pemasukan menunggu"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Ganti Preset")
+                            Text(
+                                if (pendingIncomeCount == 0) {
+                                    "Tinjau transaksi atau catat pemasukan manual."
+                                } else {
+                                    "Tinjau pemasukan sebelum saldo diperbarui."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = onOpenIncomeInbox) {
+                            Text("Buka Inbox")
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
+            }
 
-                // --- BAGIAN 3: GRAFIK & LEGENDA ---
-                item {
-                    val colors = listOf(
-                        Color(0xFFE57373), Color(0xFF64B5F6), Color(0xFF81C784),
-                        Color(0xFFFFB74D), Color(0xFFBA68C8), Color(0xFF90A4AE)
-                    )
-                    val total = allocation.items.sumOf { it.amount }.toFloat()
-
-                    Row(
+            item {
+                if (allocation == null) {
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
                     ) {
-                        // KIRI: Grafik Donut
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(150.dp),
-                            contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Canvas(modifier = Modifier.size(130.dp)) {
-                                var startAngle = -90f
-                                val centerOffset = Offset(size.width / 2f, size.height / 2f)
-
-                                if (total > 0f) {
-                                    allocation.items.forEachIndexed { index, item ->
-                                        val sweepAngle = (item.amount / total) * 360f
-
-                                        drawArc(
-                                            color = colors.getOrElse(index) { Color.Gray },
-                                            startAngle = startAngle,
-                                            sweepAngle = sweepAngle,
-                                            useCenter = true,
-                                            size = Size(size.width, size.height)
-                                        )
-                                        startAngle += sweepAngle
-                                    }
-
-                                    drawCircle(
-                                        color = Color.White,
-                                        radius = size.width / 3.5f,
-                                        center = centerOffset
-                                    )
-                                }
+                            Text(
+                                "Alokasi belum dibuat",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Terapkan pemasukan sebagai gaji dari Inbox untuk membuat alokasi bulan ini.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(onClick = onOpenIncomeInbox) {
+                                Text("Tinjau pemasukan")
                             }
                         }
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        // KANAN: Legenda
+                    }
+                } else {
+                    Card(modifier = Modifier.fillMaxWidth()) {
                         Column(
-                            modifier = Modifier.weight(1.2f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            allocation.items.forEachIndexed { index, item ->
-                                val percentage = if (total > 0) (item.amount / total * 100).toInt() else 0
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column {
+                                    Text(
+                                        "Alokasi bulan ini",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        formatter.format(allocation.salaryAmount),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                TextButton(onClick = onChangePresetClick) {
+                                    Text("Ganti preset")
+                                }
+                            }
+                            allocation.items.forEach { allocatedItem ->
+                                val fraction = if (allocation.salaryAmount > 0) {
+                                    (allocatedItem.amount.toFloat() / allocation.salaryAmount).coerceIn(0f, 1f)
+                                } else {
+                                    0f
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            allocatedItem.categoryName,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        Text(
+                                            formatter.format(allocatedItem.amount),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
                                     Box(
                                         modifier = Modifier
-                                            .size(10.dp)
-                                            .background(colors.getOrElse(index) { Color.Gray }, CircleShape)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = item.categoryName,
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    Text(
-                                        text = "$percentage%",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
-                                    )
+                                            .fillMaxWidth()
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(fraction)
+                                                .height(7.dp)
+                                                .clip(RoundedCornerShape(50))
+                                                .background(MaterialTheme.colorScheme.primary)
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-
-                // --- BAGIAN 4: RINCIAN NOMINAL ---
-                item {
-                    Text("Rincian Nominal:", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-
-                items(allocation.items) { item ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(item.categoryName)
-                            Text(
-                                text = formatter.format(item.amount),
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                        }
-                    }
-                }
-            } else {
-                item {
-                    Text("Alokasi belum tersedia.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.height(104.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
         }
     }
 }

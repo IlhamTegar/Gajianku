@@ -70,6 +70,9 @@ interface SavingsTargetDao {
     @Query("UPDATE savings_targets SET status = :status WHERE id = :id")
     suspend fun updateStatus(id: Long, status: String)
 
+    @Query("UPDATE savings_targets SET currentAmount = :amount, status = :status WHERE id = :id")
+    suspend fun restoreBalanceAndStatus(id: Long, amount: Long, status: String)
+
     @Query("""
         UPDATE savings_targets 
         SET status = 'SELESAI', completedAt = :completedAt, actualPrice = :actualPrice 

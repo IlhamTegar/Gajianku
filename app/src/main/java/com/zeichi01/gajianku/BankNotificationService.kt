@@ -28,25 +28,41 @@ class BankNotificationService : NotificationListenerService() {
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
         val notificationText = "$title $text".trim()
 
-        if (!BankNotificationParser.isValidIncomingTransaction(notificationText)) return
+        if (BankNotificationParser.isOutgoingTransaction(notificationText)) return
+        if (!BankNotificationParser.isIncomingTransaction(notificationText)) return
 
-        val amount = BankNotificationParser.parseAmount(notificationText) ?: return
+        val parseError = BankNotificationParser.incomingParseFailureReason(notificationText)
+        val amount = BankNotificationParser.parseAmount(notificationText)
+            ?.takeIf { it > 0 }
+        val dedupeKey = dedupeKey(packageName, sbn.key, sbn.postTime, notificationText)
 
         scope.launch {
             val user = db.userDao().getUserOnce() ?: return@launch
             if (user.bankName != senderBank) return@launch
 
-            val savedId = db.notificationDao().insertIncoming(
+            val candidate = if (amount == null) {
+                IncomingNotification(
+                    rawText = "Pemasukan terdeteksi dari $senderBank",
+                    sourcePackage = packageName,
+                    status = "PARSE_FAILED",
+                    createdAt = sbn.postTime,
+                    dedupeKey = dedupeKey,
+                    parseError = parseError?.let { "$it Isi nominal secara manual untuk meninjau pemasukan ini." }
+                )
+            } else {
                 IncomingNotification(
                     rawText = "Pemasukan dari $senderBank sebesar Rp $amount",
                     sourcePackage = packageName,
                     parsedAmount = amount,
                     createdAt = sbn.postTime,
-                    dedupeKey = dedupeKey(packageName, sbn.key, sbn.postTime, notificationText)
+                    dedupeKey = dedupeKey
                 )
-            )
+            }
+            val savedId = db.notificationDao().insertIncoming(candidate)
             if (savedId == -1L) {
                 Log.d(TAG, "Notifikasi pemasukan duplikat diabaikan")
+            } else if (amount == null) {
+                Log.w(TAG, "Nominal pemasukan dari $senderBank tidak terbaca")
             } else {
                 Log.d(TAG, "Pemasukan baru masuk ke inbox: $senderBank")
             }

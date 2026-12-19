@@ -18,6 +18,60 @@ class BankNotificationParserTest {
     }
 
     @Test
+    fun reportsOnlyIncomingNotificationsThatNeedAmountCorrection() {
+        assertEquals(
+            "Nominal tidak terbaca.",
+            BankNotificationParser.incomingParseFailureReason("Kredit masuk")
+        )
+        assertEquals(
+            "Nominal tidak terbaca.",
+            BankNotificationParser.incomingParseFailureReason("Dana diterima Rp 0")
+        )
+        assertEquals(
+            null,
+            BankNotificationParser.incomingParseFailureReason("Kredit masuk Rp 100.000")
+        )
+        assertEquals(
+            null,
+            BankNotificationParser.incomingParseFailureReason("Transfer keluar Rp 100.000")
+        )
+        assertEquals(
+            null,
+            BankNotificationParser.incomingParseFailureReason("Promo belanja")
+        )
+    }
+
+    @Test
+    fun recognizesSupportedBankIncomingWording() {
+        val incomingExamples = listOf(
+            "BCA: Transferan masuk sebesar Rp1.000.000",
+            "BRI: Uang masuk Rp 250.000",
+            "Mandiri: Kredit masuk Rp 1.250.000",
+            "DANA: Top up berhasil Rp 100.000",
+            "GoPay: Anda menerima Rp 75.000"
+        )
+
+        incomingExamples.forEach { notification ->
+            assertTrue(notification, BankNotificationParser.isValidIncomingTransaction(notification))
+        }
+    }
+
+    @Test
+    fun rejectsSupportedBankOutgoingWording() {
+        val outgoingExamples = listOf(
+            "BCA: Debit Rp 75.000",
+            "BRI: Transfer keluar Rp 100.000",
+            "Mandiri: Pembayaran berhasil Rp 125.000",
+            "DANA: Pembelian berhasil Rp 50.000",
+            "GoPay: Uang keluar Rp 25.000"
+        )
+
+        outgoingExamples.forEach { notification ->
+            assertFalse(notification, BankNotificationParser.isValidIncomingTransaction(notification))
+        }
+    }
+
+    @Test
     fun rejectsOutgoingAndUnrelatedNotifications() {
         assertFalse(BankNotificationParser.isValidIncomingTransaction("Transfer keluar Rp 75.000"))
         assertFalse(BankNotificationParser.isValidIncomingTransaction("Promo belanja Rp 75.000"))

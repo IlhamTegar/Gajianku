@@ -34,4 +34,14 @@ object BankNotificationParser {
                 isIncomingTransaction(text) &&
                 (parseAmount(text) ?: 0L) > 0L
 
+    fun incomingParseFailureReason(text: String): String? {
+        if (isOutgoingTransaction(text) || !isIncomingTransaction(text)) return null
+        val amount = parseAmount(text)
+        return if (amount == null || amount <= 0L) {
+            "Nominal tidak terbaca."
+        } else {
+            null
+        }
+    }
+
 }

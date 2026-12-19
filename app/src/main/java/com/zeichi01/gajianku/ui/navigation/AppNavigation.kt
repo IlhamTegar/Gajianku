@@ -121,6 +121,7 @@ fun AppNavigation(
             }
         }
     )
+    val presets by settingsViewModel.presets.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = {
@@ -155,7 +156,13 @@ fun AppNavigation(
                 HomeScreen(
                     user = user,
                     allocation = allocation,
-                    onChangePresetClick = onResetAllocation
+                    remainingLivingCost = remainingLivingCost,
+                    emergencyBalance = emergencyFund?.currentBalance ?: 0L,
+                    targetBalance = activeTargets.sumOf { it.currentAmount },
+                    activeTargetCount = activeTargets.size,
+                    pendingIncomeCount = incoming.count { it.status == "PENDING" },
+                    onChangePresetClick = onResetAllocation,
+                    onOpenIncomeInbox = { navController.navigate(Screen.IncomeInbox.route) }
                 )
             }
             composable(Screen.Catatan.route) {
@@ -206,6 +213,9 @@ fun AppNavigation(
                     onApplyAsSalary = incomeViewModel::applyAsSalary,
                     onApplyAsOther = incomeViewModel::applyAsOtherIncome,
                     onIgnore = incomeViewModel::ignore,
+                    onUndo = incomeViewModel::undo,
+                    onAddManualIncome = incomeViewModel::addManualIncome,
+                    onCorrectParserFailure = incomeViewModel::correctParserFailure,
                     onMessageShown = incomeViewModel::clearMessage,
                     onBackClick = { navController.popBackStack() }
                 )
@@ -227,8 +237,12 @@ fun AppNavigation(
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     user = user,
+                    presets = presets,
                     onBankChange = settingsViewModel::updateBank,
                     onPaydayChange = settingsViewModel::updatePayday,
+                    onActivePresetChange = settingsViewModel::updateActivePreset,
+                    onOtherIncomeEmergencyPercentChange =
+                        settingsViewModel::updateOtherIncomeEmergencyPercent,
                     onBackClick = { navController.popBackStack() }
                 )
             }

@@ -12,5 +12,6 @@ data class User(
     val bankName: String,
     val activePresetId: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
-    @ColumnInfo(defaultValue = "NULL") val payday: Int? = null
+    @ColumnInfo(defaultValue = "NULL") val payday: Int? = null,
+    @ColumnInfo(defaultValue = "50") val otherIncomeEmergencyPercent: Int = 50
 )

@@ -42,6 +42,30 @@ class IncomeViewModel(db: AppDatabase) : ViewModel() {
         }
     }
 
+    fun undo(notificationId: Long) {
+        viewModelScope.launch {
+            val result = repository.undoIncome(notificationId)
+            _message.value = result.exceptionOrNull()?.localizedMessage
+                ?: "Pemasukan dibatalkan dan dikembalikan ke tinjauan"
+        }
+    }
+
+    fun addManualIncome(amount: Long) {
+        viewModelScope.launch {
+            val result = repository.addManualIncome(amount)
+            _message.value = result.exceptionOrNull()?.localizedMessage
+                ?: "Pemasukan manual ditambahkan ke Inbox"
+        }
+    }
+
+    fun correctParserFailure(notificationId: Long, amount: Long) {
+        viewModelScope.launch {
+            val result = repository.correctParserFailure(notificationId, amount)
+            _message.value = result.exceptionOrNull()?.localizedMessage
+                ?: "Nominal diperbarui; pemasukan kini menunggu tinjauan"
+        }
+    }
+
     fun clearMessage() {
         _message.value = null
     }
