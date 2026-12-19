@@ -24,6 +24,9 @@ interface NotificationDao {
     @Query("SELECT * FROM incoming_notifications ORDER BY createdAt DESC LIMIT 100")
     fun getRecentIncoming(): Flow<List<IncomingNotification>>
 
+    @Query("DELETE FROM incoming_notifications WHERE createdAt < :cutoff")
+    suspend fun deleteIncomingOlderThan(cutoff: Long): Int
+
     @Query("SELECT * FROM incoming_notifications WHERE status = 'PENDING' ORDER BY createdAt ASC")
     fun observePendingIncoming(): Flow<List<IncomingNotification>>
 

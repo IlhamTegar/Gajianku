@@ -1,6 +1,7 @@
 package com.zeichi01.gajianku
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,9 +29,15 @@ import com.zeichi01.gajianku.ui.screen.OnboardingScreen
 import com.zeichi01.gajianku.ui.theme.GajiankuTheme
 import com.zeichi01.gajianku.ui.viewmodel.MainViewModel
 import com.zeichi01.gajianku.ui.navigation.AppNavigation
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    private companion object {
+        const val TAG = "MainActivity"
+        const val INBOX_RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -39,6 +46,14 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             DatabaseSeeder(db).seedIfNeeded()
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                val cutoff = System.currentTimeMillis() - INBOX_RETENTION_MILLIS
+                db.notificationDao().deleteIncomingOlderThan(cutoff)
+            }.onFailure { error ->
+                Log.w(TAG, "Pembersihan inbox lama gagal", error)
+            }
         }
 
         setContent {

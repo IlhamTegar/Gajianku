@@ -76,6 +76,7 @@ dependencies {
     testImplementation("io.mockk:mockk:1.13.5")
     testImplementation("io.mockk:mockk-agent-jvm:1.13.5")
 
+    androidTestImplementation("androidx.room:room-testing:$roomVersion")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

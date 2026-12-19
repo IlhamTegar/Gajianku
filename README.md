@@ -22,15 +22,16 @@ Pengguna perlu mengaktifkan izin Notification Access dari pengaturan Android unt
 - Pembayaran defisit dari porsi Tabungan Wajib.
 - Distribusi Tabungan Wajib dan pemasukan lain ke target menurut prioritas, dibatasi pada kebutuhan tiap target.
 - Catatan pengeluaran, target tabungan, Dana Darurat, dan riwayat.
-- Migrasi database v5 ke v6 untuk menambah data inbox tanpa menghapus data lama.
+- Pengaturan bank/e-wallet dan tanggal gajian; status Notification Access diperbarui saat kembali dari Android Settings.
+- Migrasi database v5→v6 untuk inbox dan v6→v7 untuk tanggal gajian, tanpa menghapus data lama.
 
 Package sumber notifikasi saat ini: BCA (com.bca), GoPay (com.gojek.gopay), BRI (id.co.bri.brimo), Mandiri (com.bankmandiri.mandiri), DANA (id.dana), serta shell Android untuk simulasi. Dukungan package belum menjamin seluruh format notifikasi bank dapat dikenali.
 
 ## Batasan Saat Ini
 
-- Kandidat pemasukan harus diklasifikasikan manual; pengaturan payday dan klasifikasi otomatis berkeyakinan tinggi belum tersedia.
+- Kandidat pemasukan harus diklasifikasikan manual; tanggal gajian tersimpan tetapi belum dipakai untuk klasifikasi otomatis.
 - Transaksi yang sudah diterapkan belum memiliki undo atau koreksi.
 - Data belum dibangun sebagai ledger lengkap untuk rekonsiliasi dan ekspor.
-- Parser dan alur belum diverifikasi dengan tes otomatis/perangkat untuk setiap bank.
+- Tes unit mencakup parser umum, whitelist bank, dan distribusi target; format khusus tiap bank masih perlu diuji. Inbox lama dihapus saat aplikasi dibuka setelah melewati 30 hari.
 
 Rincian alur ada di [NOTES.md](NOTES.md), dan pekerjaan berikutnya ada di [ROADMAP.md](ROADMAP.md).

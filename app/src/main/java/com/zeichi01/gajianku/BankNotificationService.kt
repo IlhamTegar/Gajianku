@@ -7,6 +7,7 @@ import android.util.Log
 import com.zeichi01.gajianku.data.local.AppDatabase
 import com.zeichi01.gajianku.data.local.entity.IncomingNotification
 import com.zeichi01.gajianku.domain.BankNotificationParser
+import com.zeichi01.gajianku.domain.SupportedBanks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,18 +22,15 @@ class BankNotificationService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val packageName = sbn.packageName ?: return
-        val senderBank = bankForPackage(packageName) ?: return
+        val senderBank = SupportedBanks.displayNameForPackage(packageName) ?: return
         val extras = sbn.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
         val notificationText = "$title $text".trim()
 
-        if (BankNotificationParser.isOutgoingTransaction(notificationText)) return
-        if (!BankNotificationParser.isIncomingTransaction(notificationText)) return
+        if (!BankNotificationParser.isValidIncomingTransaction(notificationText)) return
 
-        val amount = BankNotificationParser.parseAmount(notificationText)
-            ?.takeIf { it > 0 }
-            ?: return
+        val amount = BankNotificationParser.parseAmount(notificationText) ?: return
 
         scope.launch {
             val user = db.userDao().getUserOnce() ?: return@launch
@@ -60,14 +58,6 @@ class BankNotificationService : NotificationListenerService() {
         super.onDestroy()
     }
 
-    private fun bankForPackage(packageName: String): String? = when (packageName) {
-        "com.bca", "com.android.shell" -> "BCA"
-        "com.gojek.gopay" -> "GoPay"
-        "id.co.bri.brimo" -> "BRI"
-        "com.bankmandiri.mandiri" -> "Mandiri"
-        "id.dana" -> "DANA"
-        else -> null
-    }
 
     private fun dedupeKey(
         packageName: String,

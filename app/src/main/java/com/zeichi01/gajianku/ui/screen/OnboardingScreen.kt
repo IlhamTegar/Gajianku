@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.zeichi01.gajianku.domain.SupportedBanks
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,11 +20,7 @@ fun OnboardingScreen(
     var expanded by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
-    // Daftar Bank / E-Wallet
-    val bankList = listOf(
-        "BCA", "Mandiri", "BRI", "BNI",
-        "GoPay", "OVO", "DANA", "ShopeePay"
-    )
+    val bankList = SupportedBanks.all.map { it.displayName }
 
     Scaffold { padding ->
         Column(

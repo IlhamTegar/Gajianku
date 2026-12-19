@@ -29,4 +29,9 @@ object BankNotificationParser {
                 lowerText.contains("ditransfer ke")
     }
 
+    fun isValidIncomingTransaction(text: String): Boolean =
+        !isOutgoingTransaction(text) &&
+                isIncomingTransaction(text) &&
+                (parseAmount(text) ?: 0L) > 0L
+
 }

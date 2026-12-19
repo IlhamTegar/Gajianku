@@ -1,5 +1,6 @@
 package com.zeichi01.gajianku.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -10,5 +11,6 @@ data class User(
     val monthlySalary: Long,
     val bankName: String,
     val activePresetId: Long? = null,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "NULL") val payday: Int? = null
 )

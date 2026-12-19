@@ -6,6 +6,7 @@ import com.zeichi01.gajianku.data.local.entity.AllocationItem
 import com.zeichi01.gajianku.data.local.entity.SavingsTarget
 import com.zeichi01.gajianku.domain.SalaryAllocator
 import com.zeichi01.gajianku.domain.SavingsDistributor
+import com.zeichi01.gajianku.domain.SupportedBanks
 import kotlinx.coroutines.flow.first
 
 class IncomeRepository(
@@ -156,14 +157,8 @@ class IncomeRepository(
         }
     }
 
-    private fun bankForPackage(packageName: String): String? = when (packageName) {
-        "com.bca", "com.android.shell" -> "BCA"
-        "com.gojek.gopay" -> "GoPay"
-        "id.co.bri.brimo" -> "BRI"
-        "com.bankmandiri.mandiri" -> "Mandiri"
-        "id.dana" -> "DANA"
-        else -> null
-    }
+    private fun bankForPackage(packageName: String): String? =
+        SupportedBanks.displayNameForPackage(packageName)
 
     enum class IncomeClassification(val storageValue: String) {
         SALARY("GAJI"),

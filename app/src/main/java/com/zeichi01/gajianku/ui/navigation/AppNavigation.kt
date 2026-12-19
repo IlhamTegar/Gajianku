@@ -31,14 +31,15 @@ import com.zeichi01.gajianku.ui.screen.CatatanScreen
 import com.zeichi01.gajianku.ui.screen.EmergencyFundScreen
 import com.zeichi01.gajianku.ui.screen.HomeScreen
 import com.zeichi01.gajianku.ui.screen.IncomeInboxScreen
-import com.zeichi01.gajianku.ui.screen.PlaceholderScreen
 import com.zeichi01.gajianku.ui.screen.ProfileScreen
 import com.zeichi01.gajianku.ui.screen.TargetScreen
+import com.zeichi01.gajianku.ui.screen.SettingsScreen
 import com.zeichi01.gajianku.ui.screen.TargetHistoryScreen
 import com.zeichi01.gajianku.ui.viewmodel.CatatanViewModel
 import com.zeichi01.gajianku.ui.viewmodel.IncomeViewModel
 import com.zeichi01.gajianku.ui.viewmodel.ProfileViewModel
 import com.zeichi01.gajianku.ui.viewmodel.TargetViewModel
+import com.zeichi01.gajianku.ui.viewmodel.SettingsViewModel
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
     object Home : Screen("home", "Home", Icons.Default.Home)
@@ -111,6 +112,15 @@ fun AppNavigation(
     )
     val incoming by incomeViewModel.incoming.collectAsStateWithLifecycle()
     val incomeMessage by incomeViewModel.message.collectAsStateWithLifecycle()
+
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return SettingsViewModel(db) as T
+            }
+        }
+    )
 
     Scaffold(
         bottomBar = {
@@ -215,7 +225,12 @@ fun AppNavigation(
                 )
             }
             composable(Screen.Settings.route) {
-                PlaceholderScreen(title = "Pengaturan (Segera Hadir)")
+                SettingsScreen(
+                    user = user,
+                    onBankChange = settingsViewModel::updateBank,
+                    onPaydayChange = settingsViewModel::updatePayday,
+                    onBackClick = { navController.popBackStack() }
+                )
             }
         }
     }

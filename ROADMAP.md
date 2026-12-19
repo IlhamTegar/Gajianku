@@ -15,11 +15,12 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 - [x] Pemasukan lain membagi 50:50 ke Dana Darurat dan Tabungan Wajib; distribusi memakai prioritas target dan tidak mengisi target melebihi kebutuhannya.
 - [x] Penyimpanan status inbox, alokasi, dana darurat, defisit, dan saldo target berlangsung dalam transaksi Room.
 - [x] :app:compileDebugKotlin berhasil dijalankan.
+- [x] Pengaturan bank, tanggal gajian, serta status dan tautan Notification Access.
+- [x] Pilihan bank onboarding dibatasi pada bank/e-wallet yang benar-benar memiliki package listener.
 
 ## Berikutnya: Kendali Pengguna
 
-- [ ] Tambahkan panduan izin Notification Access dan status aktif/nonaktif pada aplikasi.
-- [ ] Buat Pengaturan untuk bank, tanggal gajian, preset aktif, dan pembagian pemasukan lain.
+- [ ] Tambahkan pengaturan preset aktif dan kebijakan pembagian pemasukan lain.
 - [ ] Tambahkan koreksi dan undo untuk transaksi yang sudah diterapkan.
 - [ ] Tambahkan input pemasukan manual bila notifikasi tidak terbaca.
 - [ ] Tampilkan pesan kegagalan parser dan alasan status transaksi yang mudah dipahami.
@@ -34,11 +35,17 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 
 ## Verifikasi dan Rilis
 
-- [ ] Tambahkan unit test parser untuk format tiap bank dan klasifikasi pemasukan.
+- [x] Tes unit untuk parser umum, package bank, pembagian prioritas, serta batas kebutuhan target: 9 passed.
+- [ ] Tambahkan unit test untuk format khusus setiap bank dan klasifikasi pemasukan.
 - [ ] Tambahkan tes repository/database untuk deduplikasi, multi-gaji, kegagalan, dan rollback.
-- [ ] Jalankan tes otomatis dan uji pada perangkat/emulator.
-- [ ] Uji migrasi dari database v5 yang berisi data nyata.
+- [ ] Jalankan tes instrumentasi dan uji alur pada perangkat/emulator; saat ini tidak ada perangkat tersambung.
+- [ ] Uji migrasi berurutan dari database v5 ke v7 yang berisi data nyata.
 - [ ] Jalankan build release dan tinjau privasi sebelum publikasi.
+
+## Retensi Inbox
+
+- [x] Hapus transaksi inbox yang lebih lama dari 30 hari saat aplikasi dibuka, melalui satu query database tanpa polling.
+- [x] Pembersihan mencakup item PENDING, PROCESSED, dan IGNORED; layar 100 item bukan kebijakan retensi.
 
 ## Fitur Lanjutan
 
