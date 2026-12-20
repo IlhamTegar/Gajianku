@@ -41,7 +41,12 @@ interface DeficitDao {
     @Transaction
     suspend fun addDeficit(amount: Long, targetId: Long?, note: String?) {
         val now = System.currentTimeMillis()
-        val current = getDeficitOnce() ?: GlobalDeficit(id = 1, amount = 0, createdAt = now, updatedAt = now)
+        val current = getDeficitOnce() ?: GlobalDeficit(
+            id = 1,
+            amount = 0,
+            createdAt = now,
+            updatedAt = now
+        ).also { upsertDeficit(it) }
         updateDeficitAmount(current.amount + amount, now)
         insertHistory(
             DeficitHistory(

@@ -1,38 +1,23 @@
 package com.zeichi01.gajianku.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zeichi01.gajianku.data.local.entity.User
 import com.zeichi01.gajianku.domain.AllocationResult
 import java.text.NumberFormat
 import java.util.Locale
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     user: User,
@@ -40,6 +25,10 @@ fun HomeScreen(
     remainingLivingCost: Long,
     emergencyBalance: Long,
     targetBalance: Long,
+    monthlyIncome: Long,
+    monthlyExpenses: Long,
+    mandatorySavingsBalance: Long,
+    deficitBalance: Long,
     activeTargetCount: Int,
     pendingIncomeCount: Int,
     onChangePresetClick: () -> Unit,
@@ -50,27 +39,20 @@ fun HomeScreen(
         minimumFractionDigits = 0
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Ringkasan") })
-        }
-    ) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Keuangan") }) }) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column(modifier = Modifier.padding(top = 8.dp)) {
+                Column(modifier = Modifier.padding(top = 10.dp)) {
                     Text(
-                        text = "Halo, " + user.name,
+                        "Halo, ${user.name}",
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Ringkasan keuangan bulan ini",
+                        "Atur uangmu dengan lebih jelas.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -80,202 +62,123 @@ fun HomeScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
                     Column(
-                        modifier = Modifier.padding(20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            "Gaji bulanan (profil)",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Gaji bulanan", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            TextButton(onClick = onOpenIncomeInbox) {
+                                Text(if (pendingIncomeCount > 0) "Inbox · ${pendingIncomeCount}" else "Inbox")
+                            }
+                        }
                         Text(
                             formatter.format(user.monthlySalary),
                             style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        Text(
-                            "Nominal gaji yang tersimpan pada profil pengguna",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        Text("Nominal gaji yang tersimpan pada profil", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
             }
 
             item {
-                Text(
-                    "Posisi keuangan",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                AllocationCard(
+                    allocation = allocation,
+                    formatter = formatter,
+                    onChangePresetClick = onChangePresetClick,
+                    onOpenIncomeInbox = onOpenIncomeInbox
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SummaryCard(
-                        title = "Sisa biaya hidup",
-                        value = if (allocation == null) "Belum ada alokasi" else formatter.format(remainingLivingCost),
-                        modifier = Modifier.weight(1f)
-                    )
-                    SummaryCard(
-                        title = "Dana darurat",
-                        value = formatter.format(emergencyBalance),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SummaryCard(
-                        title = "Terkumpul untuk target",
-                        value = formatter.format(targetBalance),
-                        modifier = Modifier.weight(1f)
-                    )
-                    SummaryCard(
-                        title = "Target aktif",
-                        value = activeTargetCount.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
             }
 
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                if (pendingIncomeCount == 0) {
-                                    "Inbox pemasukan"
-                                } else {
-                                    "$pendingIncomeCount pemasukan menunggu"
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                if (pendingIncomeCount == 0) {
-                                    "Tinjau transaksi atau catat pemasukan manual."
-                                } else {
-                                    "Tinjau pemasukan sebelum saldo diperbarui."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Button(onClick = onOpenIncomeInbox) {
-                            Text("Buka Inbox")
-                        }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Total", style = MaterialTheme.typography.titleLarge)
+                    Text("Arus uang bulan ini", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SummaryCard("Pemasukan", formatter.format(monthlyIncome), Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer)
+                        SummaryCard("Pengeluaran", formatter.format(monthlyExpenses), Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SummaryCard("Dialokasikan", formatter.format(allocation?.salaryAmount ?: 0L), Modifier.weight(1f))
+                        SummaryCard("Defisit", formatter.format(deficitBalance), Modifier.weight(1f), MaterialTheme.colorScheme.errorContainer)
                     }
                 }
             }
 
             item {
-                if (allocation == null) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Posisi keuangan", style = MaterialTheme.typography.titleLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SummaryCard(
+                            "Sisa biaya hidup",
+                            if (allocation == null) "Belum ada alokasi" else formatter.format(remainingLivingCost),
+                            Modifier.weight(1f)
                         )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                "Alokasi belum dibuat",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                "Terapkan pemasukan sebagai gaji dari Inbox untuk membuat alokasi bulan ini.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            TextButton(onClick = onOpenIncomeInbox) {
-                                Text("Tinjau pemasukan")
-                            }
-                        }
+                        SummaryCard("Dana darurat", formatter.format(emergencyBalance), Modifier.weight(1f))
                     }
-                } else {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SummaryCard("Terkumpul untuk target", formatter.format(targetBalance), Modifier.weight(1f))
+                        SummaryCard("Tabungan wajib belum tersalur", formatter.format(mandatorySavingsBalance), Modifier.weight(1f))
+                    }
+                    SummaryCard("Target aktif", activeTargetCount.toString(), Modifier.fillMaxWidth())
+                }
+            }
+            item { Spacer(Modifier.height(8.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun AllocationCard(
+    allocation: AllocationResult?,
+    formatter: NumberFormat,
+    onChangePresetClick: () -> Unit,
+    onOpenIncomeInbox: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        if (allocation == null) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Alokasi bulan ini", style = MaterialTheme.typography.titleMedium)
+                Text("Terapkan pemasukan sebagai gaji dari Inbox untuk membuat alokasi.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = onOpenIncomeInbox) { Text("Tinjau Inbox") }
+            }
+        } else {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Alokasi bulan ini", style = MaterialTheme.typography.titleMedium)
+                        Text(formatter.format(allocation.salaryAmount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = onChangePresetClick) { Text("Ganti preset") }
+                }
+                allocation.items.forEach { item ->
+                    val fraction = if (allocation.salaryAmount > 0) {
+                        (item.amount.toFloat() / allocation.salaryAmount).coerceIn(0f, 1f)
+                    } else 0f
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(item.categoryName, style = MaterialTheme.typography.bodyMedium)
+                            Text(formatter.format(item.amount), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        }
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text(
-                                        "Alokasi bulan ini",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        formatter.format(allocation.salaryAmount),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                TextButton(onClick = onChangePresetClick) {
-                                    Text("Ganti preset")
-                                }
-                            }
-                            allocation.items.forEach { allocatedItem ->
-                                val fraction = if (allocation.salaryAmount > 0) {
-                                    (allocatedItem.amount.toFloat() / allocation.salaryAmount).coerceIn(0f, 1f)
-                                } else {
-                                    0f
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            allocatedItem.categoryName,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                        Text(
-                                            formatter.format(allocatedItem.amount),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(7.dp)
-                                            .clip(RoundedCornerShape(50))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(fraction)
-                                                .height(7.dp)
-                                                .clip(RoundedCornerShape(50))
-                                                .background(MaterialTheme.colorScheme.primary)
-                                        )
-                                    }
-                                }
-                            }
+                            Box(
+                                modifier = Modifier.fillMaxWidth(fraction).height(7.dp).clip(RoundedCornerShape(50))
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
                         }
                     }
                 }
@@ -288,31 +191,13 @@ fun HomeScreen(
 private fun SummaryCard(
     title: String,
     value: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
-    Card(
-        modifier = modifier.height(104.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
+    Card(modifier = modifier.height(100.dp), colors = CardDefaults.cardColors(containerColor = containerColor)) {
+        Column(modifier = Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

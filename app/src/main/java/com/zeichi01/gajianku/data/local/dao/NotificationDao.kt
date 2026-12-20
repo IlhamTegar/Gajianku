@@ -24,6 +24,12 @@ interface NotificationDao {
     @Query("SELECT * FROM incoming_notifications ORDER BY createdAt DESC LIMIT 100")
     fun getRecentIncoming(): Flow<List<IncomingNotification>>
 
+    @Query("""
+        SELECT COALESCE(SUM(parsedAmount), 0) FROM incoming_notifications
+        WHERE status = 'PROCESSED' AND processedAt >= :startInclusive AND processedAt < :endExclusive
+    """)
+    fun observeProcessedIncome(startInclusive: Long, endExclusive: Long): Flow<Long>
+
     @Query("DELETE FROM incoming_notifications WHERE createdAt < :cutoff")
     suspend fun deleteIncomingOlderThan(cutoff: Long): Int
 

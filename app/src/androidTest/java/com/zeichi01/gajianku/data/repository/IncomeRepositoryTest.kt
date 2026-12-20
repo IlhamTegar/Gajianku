@@ -78,13 +78,22 @@ class IncomeRepositoryTest {
         assertEquals("PENDING", candidate?.status)
         assertEquals(500_000L, candidate?.parsedAmount)
         assertEquals("manual", candidate?.sourcePackage)
+        database.notificationDao().updateIncoming(candidate!!.copy(createdAt = 0L))
         assertTrue(
             repository.applyIncome(
                 notificationId,
                 IncomeRepository.IncomeClassification.OTHER
             ).isSuccess
         )
-        assertEquals("PROCESSED", database.notificationDao().getIncomingById(notificationId)?.status)
+        val processed = database.notificationDao().getIncomingById(notificationId)
+        assertEquals("PROCESSED", processed?.status)
+        assertTrue(processed?.processedAt != null)
+        assertEquals(
+            500_000L,
+            database.notificationDao()
+                .observeProcessedIncome(processed!!.processedAt!!, Long.MAX_VALUE)
+                .first()
+        )
     }
 
     @Test
@@ -137,7 +146,9 @@ class IncomeRepositoryTest {
         assertTrue(database.allocationDao().getAllAllocations().first().isEmpty())
         assertEquals(0L, database.userDao().getUserOnce()?.monthlySalary)
         assertEquals(0L, database.emergencyFundDao().getFundOnce()?.currentBalance)
-        assertEquals("PENDING", database.notificationDao().getIncomingById(notificationId)?.status)
+        val returnedToReview = database.notificationDao().getIncomingById(notificationId)
+        assertEquals("PENDING", returnedToReview?.status)
+        assertEquals(null, returnedToReview?.processedAt)
         assertTrue(database.incomeUndoEffectDao().getByNotificationId(notificationId).isEmpty())
     }
 
@@ -206,6 +217,70 @@ class IncomeRepositoryTest {
         val monthlyAllocation = database.allocationDao().getAllAllocations().first().single()
         assertEquals(selectedPreset.id, monthlyAllocation.presetId)
         assertEquals(2_000_000L, monthlyAllocation.salaryAmount)
+    }
+
+    @Test
+    fun applyIncomeStoresTheSelectedSalaryOrOtherClassification() = runBlocking {
+        val salaryId = database.notificationDao().insertIncoming(incoming("classification-salary"))
+        val otherId = database.notificationDao().insertIncoming(incoming("classification-other"))
+
+        assertTrue(
+            repository.applyIncome(
+                salaryId,
+                IncomeRepository.IncomeClassification.SALARY
+            ).isSuccess
+        )
+        assertTrue(
+            repository.applyIncome(
+                otherId,
+                IncomeRepository.IncomeClassification.OTHER
+            ).isSuccess
+        )
+
+        assertEquals("GAJI", database.notificationDao().getIncomingById(salaryId)?.parsedType)
+        assertEquals(
+            "PEMASUKAN_LAIN",
+            database.notificationDao().getIncomingById(otherId)?.parsedType
+        )
+        assertEquals(
+            1_000_000L,
+            database.allocationDao().getAllAllocations().first().single().salaryAmount
+        )
+    }
+
+    @Test
+    fun salariesAtMonthBoundaryCreateSeparateAllocationsWithCurrentPreset() = runBlocking {
+        val presets = database.presetDao().getAllPresets().first()
+        val decemberPreset = presets.first()
+        val januaryPreset = presets.last()
+        val user = database.userDao().getUserOnce()!!
+        database.userDao().update(user.copy(activePresetId = decemberPreset.id))
+
+        val decemberRepository = IncomeRepository(database) { "2026-12" }
+        val decemberId = database.notificationDao().insertIncoming(incoming("boundary-december"))
+        assertTrue(
+            decemberRepository.applyIncome(
+                decemberId,
+                IncomeRepository.IncomeClassification.SALARY
+            ).isSuccess
+        )
+
+        val updatedUser = database.userDao().getUserOnce()!!
+        database.userDao().update(updatedUser.copy(activePresetId = januaryPreset.id))
+        val januaryRepository = IncomeRepository(database) { "2027-01" }
+        val januaryId = database.notificationDao().insertIncoming(incoming("boundary-january"))
+        assertTrue(
+            januaryRepository.applyIncome(
+                januaryId,
+                IncomeRepository.IncomeClassification.SALARY
+            ).isSuccess
+        )
+
+        val allocations = database.allocationDao().getAllAllocations().first().associateBy { it.month }
+        assertEquals(decemberPreset.id, allocations["2026-12"]?.presetId)
+        assertEquals(januaryPreset.id, allocations["2027-01"]?.presetId)
+        assertEquals(1_000_000L, allocations["2026-12"]?.salaryAmount)
+        assertEquals(1_000_000L, allocations["2027-01"]?.salaryAmount)
     }
 
     @Test
@@ -309,6 +384,37 @@ class IncomeRepositoryTest {
         assertEquals(0L, database.userDao().getUserOnce()?.monthlySalary)
         assertEquals(0L, database.emergencyFundDao().getFundOnce()?.currentBalance)
         assertEquals("PENDING", database.notificationDao().getIncomingById(notificationId)?.status)
+    }
+
+    @Test
+    fun processedIncomeSummaryCountsOnlyProcessedRowsInsideMonthBounds() = runBlocking {
+        database.notificationDao().insertIncoming(
+            incoming("summary-processed", amount = 125_000).copy(
+                status = "PROCESSED",
+                createdAt = 1_000,
+                processedAt = 1_000
+            )
+        )
+        database.notificationDao().insertIncoming(
+            incoming("summary-pending", amount = 300_000).copy(
+                status = "PENDING",
+                createdAt = 2_000,
+                processedAt = null
+            )
+        )
+        database.notificationDao().insertIncoming(
+            incoming("summary-next-month", amount = 450_000).copy(
+                status = "PROCESSED",
+                createdAt = 3_000,
+                processedAt = 3_000
+            )
+        )
+
+        val total = database.notificationDao()
+            .observeProcessedIncome(startInclusive = 1_000, endExclusive = 3_000)
+            .first()
+
+        assertEquals(125_000L, total)
     }
 
     private fun incoming(

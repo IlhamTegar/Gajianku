@@ -26,12 +26,16 @@ fun CatatanScreen(
     categories: List<Category>,
     expenses: List<Expense>,
     remainingLivingCost: Long,
-    totalInvestment: Long,
+    investmentAvailable: Long,
+    investedThisMonth: Long,
     onSaveExpense: (Long, Long, String) -> Unit,
     onDeleteExpense: (Expense) -> Unit
 ) {
     var showDialog by remember { mutableStateOf(false) }
-    val formatter = NumberFormat.getCurrencyInstance(Locale("in", "ID"))
+    val formatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID")).apply {
+        maximumFractionDigits = 0
+        minimumFractionDigits = 0
+    }
 
     // Kelompokkan expenses berdasarkan tanggal (Hari)
     val groupedExpenses = expenses.groupBy {
@@ -41,7 +45,7 @@ fun CatatanScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Mutasi Catatan") })
+            TopAppBar(title = { Text("Catatan") })
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showDialog = true }) {
@@ -56,49 +60,72 @@ fun CatatanScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // --- CARD SALDO BIAYA HIDUP (DI PALING ATAS) ---
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // KIRI: Sisa Biaya Hidup
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (remainingLivingCost < 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Dana bulan ini", style = MaterialTheme.typography.titleLarge)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                "Sisa Biaya Hidup",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (remainingLivingCost < 0) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                        Card(
+                            modifier = Modifier.weight(1f),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (remainingLivingCost < 0) MaterialTheme.colorScheme.errorContainer
+                                else MaterialTheme.colorScheme.primaryContainer
                             )
-                            Text(
-                                text = formatter.format(remainingLivingCost),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = if (remainingLivingCost < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    "Sisa biaya hidup",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (remainingLivingCost < 0) MaterialTheme.colorScheme.onErrorContainer
+                                    else MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    formatter.format(remainingLivingCost),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (remainingLivingCost < 0) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    "Setelah pengeluaran tercatat",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (remainingLivingCost < 0) MaterialTheme.colorScheme.onErrorContainer
+                                    else MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
                         }
-                    }
-
-                    // KANAN: Total Investasi
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                "Total Investasi",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Card(
+                            modifier = Modifier.weight(1f),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
                             )
-                            Text(
-                                text = formatter.format(totalInvestment),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    "Dana investasi tersedia",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    formatter.format(investmentAvailable),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    "Terpakai: ${formatter.format(investedThisMonth)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
                         }
                     }
                 }

@@ -72,6 +72,23 @@ class BankNotificationParserTest {
     }
 
     @Test
+    fun parsesBankSpecificNotificationFormatsForEverySupportedPackage() {
+        val examples = listOf(
+            Triple("com.bca", "BCA: Transferan masuk sebesar Rp1.000.000", 1_000_000L),
+            Triple("com.bankmandiri.mandiri", "Mandiri: Kredit masuk IDR 1.250.000,00", 1_250_000L),
+            Triple("id.co.bri.brimo", "BRI: Kredit masuk Rp. 850.000", 850_000L),
+            Triple("com.gojek.gopay", "GoPay: Anda menerima Rp 75.000", 75_000L),
+            Triple("id.dana", "DANA: Top up berhasil Rp 40.000", 40_000L)
+        )
+
+        examples.forEach { (packageName, notification, expectedAmount) ->
+            assertTrue(packageName, SupportedBanks.displayNameForPackage(packageName) != null)
+            assertTrue(notification, BankNotificationParser.isValidIncomingTransaction(notification))
+            assertEquals(notification, expectedAmount, BankNotificationParser.parseAmount(notification))
+        }
+    }
+
+    @Test
     fun rejectsOutgoingAndUnrelatedNotifications() {
         assertFalse(BankNotificationParser.isValidIncomingTransaction("Transfer keluar Rp 75.000"))
         assertFalse(BankNotificationParser.isValidIncomingTransaction("Promo belanja Rp 75.000"))

@@ -37,6 +37,7 @@ import com.zeichi01.gajianku.ui.screen.SettingsScreen
 import com.zeichi01.gajianku.ui.screen.TargetHistoryScreen
 import com.zeichi01.gajianku.ui.viewmodel.CatatanViewModel
 import com.zeichi01.gajianku.ui.viewmodel.IncomeViewModel
+import com.zeichi01.gajianku.ui.viewmodel.HomeSummaryViewModel
 import com.zeichi01.gajianku.ui.viewmodel.ProfileViewModel
 import com.zeichi01.gajianku.ui.viewmodel.TargetViewModel
 import com.zeichi01.gajianku.ui.viewmodel.SettingsViewModel
@@ -75,7 +76,8 @@ fun AppNavigation(
     val categories by catatanViewModel.categories.collectAsStateWithLifecycle()
     val expensesThisMonth by catatanViewModel.expensesThisMonth.collectAsStateWithLifecycle()
     val remainingLivingCost by catatanViewModel.remainingLivingCost.collectAsStateWithLifecycle()
-    val totalInvestment by catatanViewModel.totalInvestment.collectAsStateWithLifecycle()
+    val investmentAvailable by catatanViewModel.investmentAvailable.collectAsStateWithLifecycle()
+    val investedThisMonth by catatanViewModel.investedThisMonth.collectAsStateWithLifecycle()
 
     // 2. TargetViewModel
     val targetViewModel: TargetViewModel = viewModel(
@@ -122,6 +124,19 @@ fun AppNavigation(
         }
     )
     val presets by settingsViewModel.presets.collectAsStateWithLifecycle()
+    val presetCategories by settingsViewModel.categories.collectAsStateWithLifecycle()
+
+    val homeSummaryViewModel: HomeSummaryViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return HomeSummaryViewModel(db) as T
+            }
+        }
+    )
+    val monthlyIncome by homeSummaryViewModel.monthlyIncome.collectAsStateWithLifecycle()
+    val mandatorySavingsBalance by homeSummaryViewModel.mandatorySavingsLedgerBalance.collectAsStateWithLifecycle()
+    val deficitBalance by homeSummaryViewModel.deficitBalance.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = {
@@ -159,6 +174,10 @@ fun AppNavigation(
                     remainingLivingCost = remainingLivingCost,
                     emergencyBalance = emergencyFund?.currentBalance ?: 0L,
                     targetBalance = activeTargets.sumOf { it.currentAmount },
+                    monthlyIncome = monthlyIncome,
+                    monthlyExpenses = expensesThisMonth.sumOf { it.amount },
+                    mandatorySavingsBalance = mandatorySavingsBalance,
+                    deficitBalance = deficitBalance,
                     activeTargetCount = activeTargets.size,
                     pendingIncomeCount = incoming.count { it.status == "PENDING" },
                     onChangePresetClick = onResetAllocation,
@@ -170,7 +189,8 @@ fun AppNavigation(
                     categories = categories,
                     expenses = expensesThisMonth,
                     remainingLivingCost = remainingLivingCost,
-                    totalInvestment = totalInvestment,
+                    investmentAvailable = investmentAvailable,
+                    investedThisMonth = investedThisMonth,
                     onSaveExpense = { categoryId, amount, note ->
                         catatanViewModel.addExpense(categoryId, amount, note)
                     },
@@ -238,9 +258,11 @@ fun AppNavigation(
                 SettingsScreen(
                     user = user,
                     presets = presets,
+                    categories = presetCategories,
                     onBankChange = settingsViewModel::updateBank,
                     onPaydayChange = settingsViewModel::updatePayday,
                     onActivePresetChange = settingsViewModel::updateActivePreset,
+                    onCreatePreset = settingsViewModel::createCustomPreset,
                     onOtherIncomeEmergencyPercentChange =
                         settingsViewModel::updateOtherIncomeEmergencyPercent,
                     onBackClick = { navController.popBackStack() }

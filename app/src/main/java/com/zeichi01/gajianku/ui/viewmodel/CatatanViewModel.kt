@@ -65,14 +65,38 @@ class CatatanViewModel(
         )
     }
 
-    // DIUBAH: Total investasi juga reaktif
-    val totalInvestment: StateFlow<Long> = run {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val investmentAvailable: StateFlow<Long> = run {
+        val month = allocationRepo.getCurrentMonth()
+        combine(
+            db.allocationDao().observeAllocationByMonth(month)
+                .flatMapLatest { allocation ->
+                    if (allocation == null) flowOf(emptyList())
+                    else allocationRepo.getItemsByAllocation(allocation.id)
+                },
+            presetRepo.getAllCategories(),
+            expenseRepo.getAllExpensesThisMonth()
+        ) { items, cats, expenses ->
+            val investmentCategory = cats.find { it.name == "Investasi" }
+                ?: return@combine 0L
+            val allocated = items.find { it.categoryId == investmentCategory.id }?.amount ?: 0L
+            val spent = expenses.filter { it.categoryId == investmentCategory.id }.sumOf { it.amount }
+            allocated - spent
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0L
+        )
+    }
+
+    val investedThisMonth: StateFlow<Long> = run {
         combine(
             presetRepo.getAllCategories(),
             expenseRepo.getAllExpensesThisMonth()
         ) { cats, expenses ->
-            val investCat = cats.find { it.name == "Investasi" } ?: return@combine 0L
-            expenses.filter { it.categoryId == investCat.id }.sumOf { it.amount }
+            val investmentCategory = cats.find { it.name == "Investasi" }
+                ?: return@combine 0L
+            expenses.filter { it.categoryId == investmentCategory.id }.sumOf { it.amount }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

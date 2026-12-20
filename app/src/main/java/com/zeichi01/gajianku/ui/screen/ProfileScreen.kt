@@ -69,14 +69,6 @@ fun ProfileScreen(
             // --- MENU ITEMS ---
             item {
                 MenuItemCard(
-                    title = "Tabungan Darurat",
-                    subtitle = "Kelola saldo & riwayat darurat",
-                    onClick = onNavigateToEmergencyFund
-                )
-            }
-
-            item {
-                MenuItemCard(
                     title = "Inbox Pemasukan",
                     subtitle = "Tinjau dan klasifikasikan pemasukan",
                     onClick = onNavigateToIncomeInbox
@@ -85,17 +77,25 @@ fun ProfileScreen(
 
             item {
                 MenuItemCard(
-                    title = "Pengaturan",
-                    subtitle = "Ubah bank, tanggal gajian, dll",
-                    onClick = onNavigateToSettings
+                    title = "Riwayat Target",
+                    subtitle = "Target yang sudah dibeli",
+                    onClick = onNavigateToHistory
                 )
             }
 
             item {
                 MenuItemCard(
-                    title = "Riwayat Target",
-                    subtitle = "Target yang sudah dibeli",
-                    onClick = onNavigateToHistory
+                    title = "Tabungan Darurat",
+                    subtitle = "Kelola saldo & riwayat darurat",
+                    onClick = onNavigateToEmergencyFund
+                )
+            }
+
+            item {
+                MenuItemCard(
+                    title = "Pengaturan",
+                    subtitle = "Ubah bank, tanggal gajian, dll",
+                    onClick = onNavigateToSettings
                 )
             }
         }

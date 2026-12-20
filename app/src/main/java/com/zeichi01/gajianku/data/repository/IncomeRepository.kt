@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.zeichi01.gajianku.data.local.AppDatabase
 import com.zeichi01.gajianku.data.local.entity.AllocationItem
 import com.zeichi01.gajianku.data.local.entity.IncomeUndoEffect
+import com.zeichi01.gajianku.data.local.entity.MandatorySavingsLedgerEntry
 import com.zeichi01.gajianku.data.local.entity.IncomingNotification
 import com.zeichi01.gajianku.data.local.entity.SavingsTarget
 import com.zeichi01.gajianku.domain.SalaryAllocator
@@ -13,7 +14,10 @@ import kotlinx.coroutines.flow.first
 import java.util.UUID
 
 class IncomeRepository(
-    private val db: AppDatabase
+    private val db: AppDatabase,
+    private val currentMonthProvider: () -> String = {
+        AllocationRepository(db.allocationDao()).getCurrentMonth()
+    }
 ) {
     suspend fun applyIncome(notificationId: Long, classification: IncomeClassification): Result<Unit> =
         runCatching {
@@ -43,6 +47,15 @@ class IncomeRepository(
                     IncomeClassification.SALARY -> applySalary(amount, user.activePresetId)
                     IncomeClassification.OTHER -> applyOtherIncome(amount, user.otherIncomeEmergencyPercent)
                 }
+                if (unallocated > 0) {
+                    db.mandatorySavingsLedgerDao().insert(
+                        MandatorySavingsLedgerEntry(
+                            notificationId = notificationId,
+                            amount = unallocated,
+                            createdAt = notification.createdAt
+                        )
+                    )
+                }
                 val afterState = captureFinancialState()
                 val changedFields = (beforeState.keys + afterState.keys)
                     .filter { beforeState[it] != afterState[it] }
@@ -67,6 +80,7 @@ class IncomeRepository(
                     notification.copy(
                         parsedType = classification.storageValue,
                         status = STATUS_PROCESSED,
+                        processedAt = System.currentTimeMillis(),
                         unallocatedAmount = unallocated,
                         undoAvailable = effects.isNotEmpty()
                     )
@@ -132,11 +146,13 @@ class IncomeRepository(
             }
 
             restoreEffects(effects)
+            db.mandatorySavingsLedgerDao().deleteByNotificationId(notificationId)
             db.incomeUndoEffectDao().deleteByNotificationId(notificationId)
             db.notificationDao().updateIncoming(
                 notification.copy(
                     parsedType = null,
                     status = STATUS_PENDING,
+                    processedAt = null,
                     unallocatedAmount = 0,
                     undoAvailable = false
                 )
@@ -168,6 +184,7 @@ class IncomeRepository(
             }
         }
 
+        state["mandatorySavingsLedger:balance"] = db.mandatorySavingsLedgerDao().getBalance().toString()
         db.emergencyFundDao().getFundOnce()?.let { state["emergency:1:balance"] = it.currentBalance.toString() }
         db.deficitDao().getDeficitOnce()?.let { state["deficit:1:amount"] = it.amount.toString() }
         db.savingsTargetDao().getAllTargets().first().forEach { target ->
@@ -269,8 +286,7 @@ class IncomeRepository(
     ): Long {
         val presetDao = db.presetDao()
         val allocationDao = db.allocationDao()
-        val allocationRepository = AllocationRepository(allocationDao)
-        val month = allocationRepository.getCurrentMonth()
+        val month = currentMonthProvider()
         val existingAllocation = allocationDao.getAllocationByMonth(month)
         val presets = presetDao.getAllPresets().first()
         val presetId = existingAllocation?.presetId

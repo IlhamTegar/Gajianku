@@ -1,14 +1,21 @@
 package com.zeichi01.gajianku.data.repository
 
-import com.zeichi01.gajianku.data.local.dao.SavingsTargetDao
+import androidx.room.withTransaction
+import com.zeichi01.gajianku.data.local.AppDatabase
+import com.zeichi01.gajianku.data.local.entity.MandatorySavingsLedgerEntry
 import com.zeichi01.gajianku.data.local.entity.SavingsTarget
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class SavingsRepository(
-    private val targetDao: SavingsTargetDao
+    private val db: AppDatabase
 ) {
+    private val targetDao get() = db.savingsTargetDao()
 
     fun getActiveTargets(): Flow<List<SavingsTarget>> = targetDao.getActiveTargets()
+
+    fun getActiveBalance(): Flow<Long> = getActiveTargets()
+        .map { targets -> targets.sumOf { it.currentAmount } }
 
     fun getReadyTargets(): Flow<List<SavingsTarget>> = targetDao.getReadyTargets()
 
@@ -80,12 +87,34 @@ class SavingsRepository(
     /**
      * Hapus target.
      */
-    suspend fun deleteTarget(target: SavingsTarget): Result<Unit> {
-        return try {
-            targetDao.delete(target)
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
+    suspend fun deleteTarget(target: SavingsTarget): Result<Unit> = runCatching {
+        db.withTransaction {
+            val current = targetDao.getById(target.id) ?: error("Target tidak ditemukan")
+            if (current.currentAmount > 0 && current.status != "SELESAI") {
+                db.mandatorySavingsLedgerDao().insert(
+                    MandatorySavingsLedgerEntry(
+                        notificationId = null,
+                        amount = current.currentAmount
+                    )
+                )
+            }
+            targetDao.delete(current)
+        }
+    }
+
+    suspend fun reorderTargets(reorderedTargets: List<SavingsTarget>): Result<Unit> = runCatching {
+        require(reorderedTargets.map { it.id }.distinct().size == reorderedTargets.size) {
+            "Daftar target mengandung ID duplikat"
+        }
+        db.withTransaction {
+            reorderedTargets.forEach { reordered ->
+                val current = targetDao.getById(reordered.id)
+                    ?: error("Target tidak ditemukan")
+                check(current.status != "SELESAI") {
+                    "Target yang sudah dibeli tidak dapat diurutkan"
+                }
+                targetDao.update(current.copy(sortOrder = reordered.sortOrder))
+            }
         }
     }
 
@@ -118,21 +147,54 @@ class SavingsRepository(
      * Tandai target sudah dibeli.
      * Return: selisih (positif = lebih murah, negatif = lebih mahal / minus)
      */
-    suspend fun markAsBought(targetId: Long, actualPrice: Long): Result<Long> {
-        return try {
+    suspend fun markAsBought(targetId: Long, actualPrice: Long): Result<Long> = runCatching {
+        require(actualPrice > 0) { "Harga aktual harus lebih dari nol" }
+        db.withTransaction {
             val target = targetDao.getById(targetId)
-                ?: return Result.failure(IllegalArgumentException("Target tidak ditemukan"))
+                ?: error("Target tidak ditemukan")
+            check(target.status == "SIAP_DIBELI") {
+                "Hanya target siap dibeli yang dapat diselesaikan"
+            }
 
             val now = System.currentTimeMillis()
+            val diff = target.currentAmount - actualPrice
             targetDao.markAsCompleted(targetId, now, actualPrice)
 
-            // Selisih: currentAmount - actualPrice
-            // Positif = lebih murah (sisa masuk tabungan)
-            // Negatif = lebih mahal (defisit)
-            val diff = target.currentAmount - actualPrice
-            Result.success(diff)
-        } catch (e: Exception) {
-            Result.failure(e)
+            if (diff > 0) {
+                val activeTargets = targetDao.getAllActiveOnce()
+                val distribution = com.zeichi01.gajianku.domain.SavingsDistributor
+                    .distribute(diff, activeTargets)
+                distribution.allocations.forEach { (id, amount) ->
+                    val current = activeTargets.firstOrNull { it.id == id } ?: return@forEach
+                    val updatedAmount = current.currentAmount + amount
+                    targetDao.updateAmount(id, updatedAmount)
+                    if (updatedAmount >= current.targetAmount && current.status == "AKTIF") {
+                        targetDao.updateStatus(id, "SIAP_DIBELI")
+                    }
+                }
+                if (distribution.remaining > 0) {
+                    db.mandatorySavingsLedgerDao().insert(
+                        MandatorySavingsLedgerEntry(
+                            notificationId = null,
+                            amount = distribution.remaining,
+                            createdAt = now
+                        )
+                    )
+                }
+            } else if (diff < 0) {
+                val shortfall = -diff
+                val paidFromLedger = db.mandatorySavingsLedgerDao().consumeUpTo(shortfall)
+                val deficitAmount = shortfall - paidFromLedger
+                if (deficitAmount > 0) {
+                    db.deficitDao().addDeficit(
+                        amount = deficitAmount,
+                        targetId = target.id,
+                        note = "Selisih harga ${target.name}"
+                    )
+                }
+            }
+
+            diff
         }
     }
 }

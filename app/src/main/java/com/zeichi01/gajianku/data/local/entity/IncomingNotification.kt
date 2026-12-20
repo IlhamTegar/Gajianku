@@ -39,5 +39,8 @@ data class IncomingNotification(
     @ColumnInfo(defaultValue = "0")
     val undoAvailable: Boolean = false,
 
-    val parseError: String? = null
+    val parseError: String? = null,
+
+    @ColumnInfo(defaultValue = "NULL")
+    val processedAt: Long? = null
 )
