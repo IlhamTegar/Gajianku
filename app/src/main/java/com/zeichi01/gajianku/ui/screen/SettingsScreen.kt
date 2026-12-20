@@ -39,6 +39,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zeichi01.gajianku.NotificationUtils
 import com.zeichi01.gajianku.data.local.entity.Category
+import com.zeichi01.gajianku.ui.theme.AppThemeMode
 import com.zeichi01.gajianku.data.local.entity.Preset
 import com.zeichi01.gajianku.data.local.entity.User
 import com.zeichi01.gajianku.domain.SupportedBanks
@@ -49,6 +50,8 @@ fun SettingsScreen(
     user: User,
     presets: List<Preset>,
     categories: List<Category>,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit,
     onBankChange: (String) -> Unit,
     onPaydayChange: (Int?) -> Unit,
     onActivePresetChange: (Long) -> Unit,
@@ -62,6 +65,7 @@ fun SettingsScreen(
         mutableStateOf(NotificationUtils.isNotificationServiceEnabled(context))
     }
     var bankMenuExpanded by remember { mutableStateOf(false) }
+    var themeMenuExpanded by remember { mutableStateOf(false) }
     var paydayMenuExpanded by remember { mutableStateOf(false) }
     var presetMenuExpanded by remember { mutableStateOf(false) }
     var showPresetEditor by remember { mutableStateOf(false) }
@@ -100,6 +104,42 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Tema aplikasi", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Pilih Perangkat, Light, Dark, Persona 3 Reload, atau Pikachu. Perangkat mengikuti mode terang atau gelap sistem.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Box {
+                        OutlinedButton(
+                            onClick = { themeMenuExpanded = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(themeMode.displayName)
+                        }
+                        DropdownMenu(
+                            expanded = themeMenuExpanded,
+                            onDismissRequest = { themeMenuExpanded = false }
+                        ) {
+                            AppThemeMode.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option.displayName) },
+                                    onClick = {
+                                        themeMenuExpanded = false
+                                        onThemeModeChange(option)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier

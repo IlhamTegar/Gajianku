@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zeichi01.gajianku.data.local.entity.EmergencyFund
 import com.zeichi01.gajianku.data.local.entity.EmergencyFundHistory
+import com.zeichi01.gajianku.ui.theme.LocalAppSemanticColors
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -29,6 +30,7 @@ fun EmergencyFundScreen(
     onBackClick: () -> Unit
 ) {
     var showDialog by remember { mutableStateOf(false) }
+    val semanticColors = LocalAppSemanticColors.current
     val formatter = NumberFormat.getCurrencyInstance(Locale("in", "ID"))
 
     Scaffold(
@@ -51,21 +53,21 @@ fun EmergencyFundScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    colors = CardDefaults.cardColors(containerColor = semanticColors.expenseContainer)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Saldo Darurat", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+                        Text("Saldo Darurat", style = MaterialTheme.typography.titleMedium, color = semanticColors.onExpenseContainer)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = formatter.format(emergencyFund?.currentBalance ?: 0L),
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            color = semanticColors.onExpenseContainer
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
                             onClick = { showDialog = true },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                            colors = ButtonDefaults.buttonColors(containerColor = semanticColors.expense)
                         ) {
                             Text("Pakai Dana Darurat")
                         }
@@ -99,7 +101,7 @@ fun EmergencyFundScreen(
                             }
                             Text(
                                 text = if (isUsage) "- ${formatter.format(item.amount)}" else "+ ${formatter.format(item.amount)}",
-                                color = if (isUsage) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                color = if (isUsage) semanticColors.expense else semanticColors.income,
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         }
@@ -119,7 +121,7 @@ fun EmergencyFundScreen(
             title = { Text("Pakai Dana Darurat") },
             text = {
                 Column {
-                    Text("Gunakan hanya untuk keadaan mendesak!", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text("Gunakan hanya untuk keadaan mendesak!", style = MaterialTheme.typography.bodySmall, color = semanticColors.expense)
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = amountText,
@@ -146,7 +148,7 @@ fun EmergencyFundScreen(
                             showDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = semanticColors.expense)
                 ) {
                     Text("Gunakan")
                 }

@@ -12,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import kotlin.math.abs
 import com.zeichi01.gajianku.data.local.entity.SavingsTarget
+import com.zeichi01.gajianku.ui.theme.LocalAppSemanticColors
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -38,6 +38,7 @@ fun TargetScreen(
     onMarkAsBought: (SavingsTarget, Long) -> Unit
 ) {
     var showDialog by remember { mutableStateOf(false) }
+    val semanticColors = LocalAppSemanticColors.current
     var buyingTarget by remember { mutableStateOf<SavingsTarget?>(null) }
     val formatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"))
 
@@ -166,8 +167,8 @@ fun TargetScreen(
                                 )
 
                                 val priorityColor = when (target.priority) {
-                                    "TINGGI" -> MaterialTheme.colorScheme.error
-                                    "SEDANG" -> Color(0xFFD18A00)
+                                    "TINGGI" -> semanticColors.expense
+                                    "SEDANG" -> semanticColors.warning
                                     else -> MaterialTheme.colorScheme.primary
                                 }
                                 Text(
@@ -326,7 +327,9 @@ fun TargetScreen(
                             },
                             enabled = canSave,
                             modifier = Modifier.weight(1f)
-                        ) { Text("Simpan target") }
+                        ) {
+                            Text("Simpan target", maxLines = 1, softWrap = false)
+                        }
                     }
                 }
             }

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zeichi01.gajianku.data.local.entity.Category
 import com.zeichi01.gajianku.data.local.entity.Expense
+import com.zeichi01.gajianku.ui.theme.LocalAppSemanticColors
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
@@ -32,6 +33,7 @@ fun CatatanScreen(
     onDeleteExpense: (Expense) -> Unit
 ) {
     var showDialog by remember { mutableStateOf(false) }
+    val semanticColors = LocalAppSemanticColors.current
     val formatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID")).apply {
         maximumFractionDigits = 0
         minimumFractionDigits = 0
@@ -70,7 +72,7 @@ fun CatatanScreen(
                         Card(
                             modifier = Modifier.weight(1f),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (remainingLivingCost < 0) MaterialTheme.colorScheme.errorContainer
+                                containerColor = if (remainingLivingCost < 0) semanticColors.expenseContainer
                                 else MaterialTheme.colorScheme.primaryContainer
                             )
                         ) {
@@ -81,20 +83,20 @@ fun CatatanScreen(
                                 Text(
                                     "Sisa biaya hidup",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (remainingLivingCost < 0) MaterialTheme.colorScheme.onErrorContainer
+                                    color = if (remainingLivingCost < 0) semanticColors.onExpenseContainer
                                     else MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
                                     formatter.format(remainingLivingCost),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (remainingLivingCost < 0) MaterialTheme.colorScheme.error
+                                    color = if (remainingLivingCost < 0) semanticColors.expense
                                     else MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
                                     "Setelah pengeluaran tercatat",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (remainingLivingCost < 0) MaterialTheme.colorScheme.onErrorContainer
+                                    color = if (remainingLivingCost < 0) semanticColors.onExpenseContainer
                                     else MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
@@ -170,7 +172,7 @@ fun CatatanScreen(
                                     Text(
                                         text = "- ${formatter.format(expense.amount)}",
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.error
+                                        color = semanticColors.expense
                                     )
                                     IconButton(onClick = { showDeleteConfirm = true }) {
                                         Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.error)

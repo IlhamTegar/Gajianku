@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.lifecycleScope
@@ -27,6 +28,7 @@ import com.zeichi01.gajianku.data.local.AppDatabase
 import com.zeichi01.gajianku.data.local.DatabaseSeeder
 import com.zeichi01.gajianku.ui.screen.OnboardingScreen
 import com.zeichi01.gajianku.ui.theme.GajiankuTheme
+import com.zeichi01.gajianku.ui.theme.ThemePreferences
 import com.zeichi01.gajianku.ui.viewmodel.MainViewModel
 import com.zeichi01.gajianku.ui.navigation.AppNavigation
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +59,10 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            GajiankuTheme {
+            val themePreferences = remember { ThemePreferences(applicationContext) }
+            val themeMode by themePreferences.themeMode.collectAsStateWithLifecycle()
+
+            GajiankuTheme(mode = themeMode) {
                 val viewModel: MainViewModel = viewModel(
                     factory = object : ViewModelProvider.Factory {
                         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -149,7 +154,9 @@ class MainActivity : ComponentActivity() {
                                 user = currentUser!!,
                                 allocation = currentAllocation,
                                 db = db,
-                                onResetAllocation = { viewModel.resetAllocation() }
+                                onResetAllocation = { viewModel.resetAllocation() },
+                                themeMode = themeMode,
+                                onThemeModeChange = themePreferences::setThemeMode
                             )
                         }
                     }

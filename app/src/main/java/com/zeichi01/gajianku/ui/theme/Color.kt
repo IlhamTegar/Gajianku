@@ -2,16 +2,12 @@ package com.zeichi01.gajianku.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val PersonaBlue = Color(0xFF176BFF)
-val PersonaBlueLight = Color(0xFF8AB4FF)
-val PersonaNavy = Color(0xFF101A2B)
-val PersonaRed = Color(0xFFE83C50)
-val PersonaCyan = Color(0xFF32B9D6)
-val PersonaPaper = Color(0xFFF3F6FC)
-val PersonaSurface = Color(0xFFFFFFFF)
-val PersonaInk = Color(0xFF152238)
-val PersonaMuted = Color(0xFF68778E)
-val PersonaLine = Color(0xFFD8E0EC)
-val PersonaNight = Color(0xFF080F1C)
-val PersonaNightSurface = Color(0xFF121E31)
-val PersonaNightElevated = Color(0xFF1C2B42)
+// Persona 3 Reload colors from the supplied palette guide.
+val P3RCharcoal = Color(0xFF303030)
+val P3RCard = Color(0xFF3A3A3A)
+val P3RBlue = Color(0xFF1269CC)
+val P3RSecondaryText = Color(0xFF6D9AC7)
+val P3RCyan = Color(0xFF51EEFC)
+val P3RIncome = Color(0xFF8BE36B)
+val P3RExpense = Color(0xFFFF6B7A)
+val P3RWarning = Color(0xFFFFD04D)

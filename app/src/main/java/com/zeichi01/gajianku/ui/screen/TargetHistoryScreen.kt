@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zeichi01.gajianku.data.local.entity.SavingsTarget
+import com.zeichi01.gajianku.ui.theme.LocalAppSemanticColors
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -23,6 +24,7 @@ fun TargetHistoryScreen(
     targets: List<SavingsTarget>,
     onBackClick: () -> Unit
 ) {
+    val semanticColors = LocalAppSemanticColors.current
     val formatter = NumberFormat.getCurrencyInstance(Locale("in", "ID"))
 
     Scaffold(
@@ -57,7 +59,7 @@ fun TargetHistoryScreen(
                             Text("Harga Aktual: ${formatter.format(target.actualPrice ?: 0L)}", style = MaterialTheme.typography.bodySmall)
 
                             val selisih = (target.actualPrice ?: 0L) - target.targetAmount
-                            val selisihColor = if (selisih > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            val selisihColor = if (selisih > 0) semanticColors.expense else semanticColors.income
                             Text(
                                 text = "Selisih: ${if (selisih >= 0) "+" else ""}${formatter.format(selisih)}",
                                 style = MaterialTheme.typography.bodySmall,

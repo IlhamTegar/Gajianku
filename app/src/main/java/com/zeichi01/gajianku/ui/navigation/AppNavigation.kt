@@ -28,6 +28,7 @@ import com.zeichi01.gajianku.data.local.AppDatabase
 import com.zeichi01.gajianku.data.local.entity.User
 import com.zeichi01.gajianku.domain.AllocationResult
 import com.zeichi01.gajianku.ui.screen.CatatanScreen
+import com.zeichi01.gajianku.ui.theme.AppThemeMode
 import com.zeichi01.gajianku.ui.screen.EmergencyFundScreen
 import com.zeichi01.gajianku.ui.screen.HomeScreen
 import com.zeichi01.gajianku.ui.screen.IncomeInboxScreen
@@ -59,7 +60,9 @@ fun AppNavigation(
     user: User,
     allocation: AllocationResult?,
     db: AppDatabase,
-    onResetAllocation: () -> Unit
+    onResetAllocation: () -> Unit,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit
 ) {
     val navController = rememberNavController()
     val items = listOf(Screen.Home, Screen.Catatan, Screen.Target, Screen.Profile)
@@ -259,6 +262,8 @@ fun AppNavigation(
                     user = user,
                     presets = presets,
                     categories = presetCategories,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
                     onBankChange = settingsViewModel::updateBank,
                     onPaydayChange = settingsViewModel::updatePayday,
                     onActivePresetChange = settingsViewModel::updateActivePreset,

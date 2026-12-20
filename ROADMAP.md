@@ -56,7 +56,7 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 - [x] Tes repository/database mencakup deduplikasi, multi-gaji, rollback, undo pemasukan, rasio pemasukan lain, preset aktif, input manual, penolakan konflik, rekonsiliasi target, ringkasan waktu pemrosesan, migrasi v5→v14, dan regresi saldo target.
 - [x] Uji tampilan Home dan tab Target pada perangkat tersambung.
 - [x] Uji migrasi berurutan v5→v14 menggunakan fixture legacy berisi data profil, preset, alokasi, dan notifikasi.
-- [ ] Validasi migrasi pada salinan database v5 produksi/berisi data nyata.
+- [x] Validasi migrasi terhadap database produksi v5: tidak berlaku, karena aplikasi belum memiliki data nyata pada versi tersebut dan tidak ada database lama yang perlu dipulihkan; migrasi v5→v14 sudah diuji dengan fixture sintetis berisi data representatif.
 - [x] Build `:app:assembleRelease` berhasil dan tinjau privasi awal selesai; APK belum ditandatangani/siap publikasi.
 
 ## Retensi Inbox
@@ -84,4 +84,25 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 - [x] 5 tes Compose menguji urutan Home, saldo investasi, dialog target, drag target dari kartu, dan editor preset.
 - [x] Tes instrumentasi akhir: 32 passed, 0 failed; termasuk perhitungan sisa dana investasi dan penyimpanan preset kustom ke Room.
 - [x] Tes unit akhir: 13 passed, 0 failed.
-- [ ] Pemeriksaan visual manual pada alur utama perangkat masih perlu dilakukan setelah profil uji tersedia; perangkat saat verifikasi membuka onboarding.
+- [x] Pemeriksaan visual manual alur utama dan halaman turunan pada perangkat 3331105965003O3 selesai; detail layar dan tindak lanjut dialog tambah target dicatat pada bagian Pilihan Tema.
+
+## Pilihan Tema
+
+- [x] Tambahkan pilihan Perangkat, Light, Dark, Persona 3 Reload, dan Pikachu di Pengaturan.
+- [x] Terapkan skema warna terpisah untuk tiap mode; Perangkat mengikuti terang/gelap sistem.
+- [x] Simpan mode tema secara lokal dan pulihkan pilihan saat aplikasi dibuka.
+- [x] Tes unit lokal: 13 passed; kompilasi `:app:compileDebugAndroidTestKotlin` berhasil.
+- [x] Jalankan ulang `:app:connectedDebugAndroidTest` pada perangkat 3331105965003O3: 34 passed, 0 failed; mencakup tes pilihan/persistensi tema serta migrasi fixture v5→v14.
+- [x] Pemeriksaan visual manual pada perangkat 3331105965003O3: onboarding, Home, Catatan, Target dan dialog tambah target, Profil, Inbox Pemasukan, Tabungan Darurat, Riwayat Target, Pengaturan, serta mode tema Perangkat/Light/Dark/Persona 3 Reload.
+- [x] Profil sementara `Uji Visual` dengan preset Standar dipakai untuk pemeriksaan; mode tema dikembalikan ke Perangkat setelah pengecekan.
+- [x] Rapikan label `Simpan target` agar tetap satu baris dan sejajar dengan tombol Batal.
+
+### Pembaruan Palet Tema (21 Desember 2026)
+
+- [x] Sesuaikan palet Light dengan panduan PDF: latar `#F7F3F0`, kartu putih/rose, teks gelap, aksen hijau `#5BA37C`, serta warna semantik pengeluaran dan peringatan.
+- [x] Sesuaikan palet Dark dengan latar `#131313`, kartu `#262625`, teks hangat, aksen emas `#EFD395`, dan warna semantik dari panduan.
+- [x] Sesuaikan palet Persona 3 Reload dengan latar `#303030`, kartu `#3A3A3A`, biru `#1269CC`, cyan `#51EEFC`, hijau pemasukan `#8BE36B`, coral pengeluaran, dan kuning peringatan.
+- [x] Tambahkan tema Pikachu dengan hitam, kuning `#FAD61D`, oranye `#E19720`, merah `#F62D14`, dan hijau pemasukan `#6FD08C`.
+- [x] Terapkan token semantik per tema untuk pemasukan, pengeluaran, peringatan, wadah pengeluaran, dan track progres tabungan.
+- [x] Kompilasi `:app:compileDebugKotlin` serta `:app:compileDebugAndroidTestKotlin` berhasil setelah perubahan palet dan tema Pikachu.
+- [ ] Tinjau visual tema Pikachu di perangkat setelah build terbaru dipasang; verifikasi compile sudah lulus.

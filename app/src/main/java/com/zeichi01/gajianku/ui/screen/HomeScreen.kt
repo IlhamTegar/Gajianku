@@ -14,6 +14,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zeichi01.gajianku.data.local.entity.User
 import com.zeichi01.gajianku.domain.AllocationResult
+import com.zeichi01.gajianku.ui.theme.LocalAppSemanticColors
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -34,6 +35,7 @@ fun HomeScreen(
     onChangePresetClick: () -> Unit,
     onOpenIncomeInbox: () -> Unit
 ) {
+    val semanticColors = LocalAppSemanticColors.current
     val formatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID")).apply {
         maximumFractionDigits = 0
         minimumFractionDigits = 0
@@ -102,12 +104,12 @@ fun HomeScreen(
                     Text("Total", style = MaterialTheme.typography.titleLarge)
                     Text("Arus uang bulan ini", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SummaryCard("Pemasukan", formatter.format(monthlyIncome), Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer)
-                        SummaryCard("Pengeluaran", formatter.format(monthlyExpenses), Modifier.weight(1f))
+                        SummaryCard("Pemasukan", formatter.format(monthlyIncome), Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, semanticColors.income)
+                        SummaryCard("Pengeluaran", formatter.format(monthlyExpenses), Modifier.weight(1f), valueColor = semanticColors.expense)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SummaryCard("Dialokasikan", formatter.format(allocation?.salaryAmount ?: 0L), Modifier.weight(1f))
-                        SummaryCard("Defisit", formatter.format(deficitBalance), Modifier.weight(1f), MaterialTheme.colorScheme.errorContainer)
+                        SummaryCard("Defisit", formatter.format(deficitBalance), Modifier.weight(1f), semanticColors.expenseContainer, semanticColors.onExpenseContainer, semanticColors.expense)
                     }
                 }
             }
@@ -142,6 +144,7 @@ private fun AllocationCard(
     onChangePresetClick: () -> Unit,
     onOpenIncomeInbox: () -> Unit
 ) {
+    val semanticColors = LocalAppSemanticColors.current
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         if (allocation == null) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,7 +176,7 @@ private fun AllocationCard(
                         }
                         Box(
                             modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .background(semanticColors.savingsTrack)
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxWidth(fraction).height(7.dp).clip(RoundedCornerShape(50))
@@ -192,12 +195,14 @@ private fun SummaryCard(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
-    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceVariant
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceVariant,
+    titleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    valueColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface
 ) {
     Card(modifier = modifier.height(100.dp), colors = CardDefaults.cardColors(containerColor = containerColor)) {
         Column(modifier = Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.labelMedium, color = titleColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

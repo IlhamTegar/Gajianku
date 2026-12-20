@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.zeichi01.gajianku.ui.theme.LocalAppSemanticColors
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +65,7 @@ fun IncomeInboxScreen(
     onMessageShown: () -> Unit,
     onBackClick: () -> Unit
 ) {
+    val semanticColors = LocalAppSemanticColors.current
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedItem by remember { mutableStateOf<IncomingNotification?>(null) }
     var selectedAction by remember { mutableStateOf<IncomeAction?>(null) }
@@ -234,7 +236,7 @@ fun IncomeInboxScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = androidx.compose.material3.CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
+                            containerColor = semanticColors.expenseContainer
                         )
                     ) {
                         Column(

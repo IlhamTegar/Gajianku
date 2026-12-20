@@ -21,6 +21,7 @@ import com.zeichi01.gajianku.ui.screen.CatatanScreen
 import com.zeichi01.gajianku.ui.screen.HomeScreen
 import com.zeichi01.gajianku.ui.screen.SettingsScreen
 import com.zeichi01.gajianku.ui.screen.TargetScreen
+import com.zeichi01.gajianku.ui.theme.AppThemeMode
 import com.zeichi01.gajianku.ui.theme.GajiankuTheme
 import java.text.NumberFormat
 import java.util.Locale
@@ -146,6 +147,33 @@ class RedesignUiTest {
     }
 
     @Test
+    fun settingsThemeMenuReportsP3RSelection() {
+        var selectedTheme: AppThemeMode? = null
+        composeRule.setContent {
+            GajiankuTheme {
+                SettingsScreen(
+                    user = User(name = "Rina", monthlySalary = 4_000_000, bankName = "Bank"),
+                    presets = emptyList(),
+                    categories = emptyList(),
+                    themeMode = AppThemeMode.DEVICE,
+                    onThemeModeChange = { selectedTheme = it },
+                    onBankChange = {},
+                    onPaydayChange = {},
+                    onActivePresetChange = {},
+                    onCreatePreset = { _, _ -> },
+                    onOtherIncomeEmergencyPercentChange = {},
+                    onBackClick = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Perangkat").performClick()
+        composeRule.onNodeWithText("Persona 3 Reload").performClick()
+
+        assertEquals(AppThemeMode.P3R, selectedTheme)
+    }
+
+    @Test
     fun settingsCanCreateCustomPresetWithOneHundredPercentAllocation() {
         val categories = listOf(
             Category(id = 1, name = "Orangtua", isSavingsPocket = false, displayOrder = 1),
@@ -165,6 +193,8 @@ class RedesignUiTest {
                         Preset(id = 2, name = "Preset Hemat", isDefault = true)
                     ),
                     categories = categories,
+                    themeMode = AppThemeMode.DEVICE,
+                    onThemeModeChange = {},
                     onBankChange = {},
                     onPaydayChange = {},
                     onActivePresetChange = {},
@@ -175,7 +205,7 @@ class RedesignUiTest {
             }
         }
 
-        composeRule.onNodeWithText("Buat preset sendiri").performClick()
+        composeRule.onNodeWithText("Buat preset sendiri").performScrollTo().performClick()
         composeRule.onNodeWithText("Nama preset").performTextInput("Fokus investasi")
         composeRule.onNodeWithText("Simpan preset").performScrollTo()
         composeRule.onNodeWithText("Total: 100%").assertIsDisplayed()
