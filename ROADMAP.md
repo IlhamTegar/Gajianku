@@ -66,11 +66,17 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 
 ## Fitur Lanjutan
 
-- [ ] Statistik tren bulanan dan kategori.
-- [ ] Ekspor CSV/PDF.
-- [ ] Backup dan pemulihan data.
-- [ ] Pengingat dan notifikasi ringkasan.
-- [ ] Transfer otomatis hanya jika tersedia mekanisme resmi dan aman.
+- [x] Statistik tren bulanan enam bulan dan ringkasan per kategori.
+- [x] Ekspor statistik ke CSV dan PDF melalui pemilih lokasi Android.
+- [x] Backup database dan pemulihan lewat pemilih dokumen, dengan pemeriksaan file dan rollback saat pemulihan gagal.
+- [x] Pengingat harian ringkasan keuangan dengan izin notifikasi dan penjadwalan ulang setelah perangkat menyala.
+- [ ] Transfer otomatis hanya jika tersedia mekanisme resmi dan aman; belum diimplementasikan sesuai keputusan produk.
+
+### Catatan Implementasi Fitur Lanjutan (21 Desember 2026)
+
+- Statistik, ekspor CSV/PDF, backup/pemulihan, dan pengingat harian telah diimplementasikan dan ditautkan dari Profil → Fitur Lanjutan.
+- `:app:compileDebugKotlin` dan `:app:compileDebugAndroidTestKotlin` berhasil; layar Fitur Lanjutan dan Statistik dibuka pada perangkat tersambung.
+- Pemeriksaan alur ekspor, pemulihan database, dan pengiriman pengingat belum dijalankan end-to-end. Status di atas berarti implementasi dan kompilasinya selesai; validasi perilaku tersebut masih perlu dilakukan.
 
 ## Penyegaran UI (20 Desember 2026)
 
@@ -99,10 +105,8 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 
 ### Pembaruan Palet Tema (21 Desember 2026)
 
-- [x] Sesuaikan palet Light dengan panduan PDF: latar `#F7F3F0`, kartu putih/rose, teks gelap, aksen hijau `#5BA37C`, serta warna semantik pengeluaran dan peringatan.
-- [x] Sesuaikan palet Dark dengan latar `#131313`, kartu `#262625`, teks hangat, aksen emas `#EFD395`, dan warna semantik dari panduan.
-- [x] Sesuaikan palet Persona 3 Reload dengan latar `#303030`, kartu `#3A3A3A`, biru `#1269CC`, cyan `#51EEFC`, hijau pemasukan `#8BE36B`, coral pengeluaran, dan kuning peringatan.
-- [x] Tambahkan tema Pikachu dengan hitam, kuning `#FAD61D`, oranye `#E19720`, merah `#F62D14`, dan hijau pemasukan `#6FD08C`.
-- [x] Terapkan token semantik per tema untuk pemasukan, pengeluaran, peringatan, wadah pengeluaran, dan track progres tabungan.
-- [x] Kompilasi `:app:compileDebugKotlin` serta `:app:compileDebugAndroidTestKotlin` berhasil setelah perubahan palet dan tema Pikachu.
-- [ ] Tinjau visual tema Pikachu di perangkat setelah build terbaru dipasang; verifikasi compile sudah lulus.
+- [x] Sesuaikan palet Persona 3 Reload dengan panduan terbaru: latar biru `#1269CC`, panel navy `#0A2F7A`, cyan `#51EEFC`, teks putih, indikator aktif merah `#E8142C`, pemasukan mint `#5EE6A8`, pengeluaran coral `#FF7A88`, dan peringatan `#FFD04D`.
+- [x] Sesuaikan palet Pikachu: latar/track `#FAD61D`, panel `#FFF0A3`, teks hitam, teks sekunder cokelat `#811E09`, peringatan oranye `#E19720`, aksen merah `#F62D14`, teks pengeluaran `#A81F0A`, serta pemasukan `#17632F`.
+- [x] Gunakan warna semantik khusus tema dan jaga kontras dengan teks gelap pada latar kuning; informasi status tidak hanya dibedakan melalui warna.
+- [x] Pemeriksaan visual manual pada perangkat: Pikachu diperiksa di Pengaturan dan Home; Persona 3 Reload diperiksa di Pengaturan setelah pilihan awal dipulihkan.
+- [x] Kompilasi `:app:compileDebugKotlin` serta `:app:compileDebugAndroidTestKotlin` berhasil setelah perubahan palet dan fitur lanjutan.

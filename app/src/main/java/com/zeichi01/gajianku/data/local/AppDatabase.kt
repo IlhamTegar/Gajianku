@@ -212,15 +212,25 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_13_14
         )
 
+        private const val DATABASE_NAME = "gajianku.db"
+        const val DATABASE_VERSION = 14
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        fun closeInstance() {
+            synchronized(this) {
+                INSTANCE?.close()
+                INSTANCE = null
+            }
+        }
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "gajianku.db"
+                    DATABASE_NAME
                 )
                     .addMigrations(*ALL_MIGRATIONS)
                     .fallbackToDestructiveMigration(dropAllTables = true)

@@ -28,6 +28,8 @@ import com.zeichi01.gajianku.data.local.AppDatabase
 import com.zeichi01.gajianku.data.local.entity.User
 import com.zeichi01.gajianku.domain.AllocationResult
 import com.zeichi01.gajianku.ui.screen.CatatanScreen
+import com.zeichi01.gajianku.ui.screen.AdvancedFeaturesScreen
+import com.zeichi01.gajianku.ui.screen.StatisticsScreen
 import com.zeichi01.gajianku.ui.theme.AppThemeMode
 import com.zeichi01.gajianku.ui.screen.EmergencyFundScreen
 import com.zeichi01.gajianku.ui.screen.HomeScreen
@@ -42,6 +44,7 @@ import com.zeichi01.gajianku.ui.viewmodel.HomeSummaryViewModel
 import com.zeichi01.gajianku.ui.viewmodel.ProfileViewModel
 import com.zeichi01.gajianku.ui.viewmodel.TargetViewModel
 import com.zeichi01.gajianku.ui.viewmodel.SettingsViewModel
+import com.zeichi01.gajianku.ui.viewmodel.StatisticsViewModel
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
     object Home : Screen("home", "Home", Icons.Default.Home)
@@ -52,6 +55,8 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Settings : Screen("settings", "Pengaturan", Icons.Default.Settings)
     object TargetHistory : Screen("target_history", "Riwayat Target", Icons.Default.History)
     object IncomeInbox : Screen("income_inbox", "Inbox Pemasukan", Icons.Default.List)
+    object Advanced : Screen("advanced", "Fitur Lanjutan", Icons.Default.Settings)
+    object Statistics : Screen("statistics", "Statistik", Icons.Default.List)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +70,15 @@ fun AppNavigation(
     onThemeModeChange: (AppThemeMode) -> Unit
 ) {
     val navController = rememberNavController()
+    val statisticsViewModel: StatisticsViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return StatisticsViewModel(db) as T
+            }
+        }
+    )
+    val statisticsState by statisticsViewModel.state.collectAsStateWithLifecycle()
     val items = listOf(Screen.Home, Screen.Catatan, Screen.Target, Screen.Profile)
 
     // 1. CatatanViewModel
@@ -226,7 +240,20 @@ fun AppNavigation(
                     onNavigateToEmergencyFund = { navController.navigate(Screen.Emergency.route) },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                     onNavigateToHistory = { navController.navigate(Screen.TargetHistory.route) },
-                    onNavigateToIncomeInbox = { navController.navigate(Screen.IncomeInbox.route) }
+                    onNavigateToIncomeInbox = { navController.navigate(Screen.IncomeInbox.route) },
+                    onNavigateToAdvancedFeatures = { navController.navigate(Screen.Advanced.route) }
+                )
+            }
+            composable(Screen.Advanced.route) {
+                AdvancedFeaturesScreen(
+                    onOpenStatistics = { navController.navigate(Screen.Statistics.route) },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.Statistics.route) {
+                StatisticsScreen(
+                    state = statisticsState,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
             composable(Screen.IncomeInbox.route) {

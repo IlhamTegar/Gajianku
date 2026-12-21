@@ -22,7 +22,8 @@ fun ProfileScreen(
     onNavigateToEmergencyFund: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToHistory: () -> Unit,
-    onNavigateToIncomeInbox: () -> Unit
+    onNavigateToIncomeInbox: () -> Unit,
+    onNavigateToAdvancedFeatures: () -> Unit
 ) {
     val formatter = NumberFormat.getCurrencyInstance(Locale("in", "ID"))
 
@@ -93,6 +94,14 @@ fun ProfileScreen(
 
             item {
                 MenuItemCard(
+                    title = "Fitur Lanjutan",
+                    subtitle = "Statistik, ekspor, backup, dan pengingat",
+                    onClick = onNavigateToAdvancedFeatures
+                )
+            }
+
+            item {
+                MenuItemCard(
                     title = "Pengaturan",
                     subtitle = "Ubah bank, tanggal gajian, dll",
                     onClick = onNavigateToSettings
@@ -105,7 +114,8 @@ fun ProfileScreen(
 @Composable
 fun MenuItemCard(title: String, subtitle: String, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),

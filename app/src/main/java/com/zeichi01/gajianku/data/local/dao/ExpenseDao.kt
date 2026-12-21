@@ -20,6 +20,9 @@ interface ExpenseDao {
     @Query("SELECT * FROM expenses WHERE month = :month ORDER BY createdAt DESC")
     fun getExpensesByMonth(month: String): Flow<List<Expense>>
 
+    @Query("SELECT * FROM expenses WHERE month BETWEEN :startMonth AND :endMonth ORDER BY month ASC, createdAt ASC")
+    fun getExpensesBetweenMonths(startMonth: String, endMonth: String): Flow<List<Expense>>
+
     @Query("SELECT * FROM expenses WHERE month = :month AND categoryId = :categoryId ORDER BY createdAt DESC")
     fun getExpensesByCategory(month: String, categoryId: Long): Flow<List<Expense>>
 
