@@ -23,15 +23,21 @@ Pengguna perlu mengaktifkan izin Notification Access dari pengaturan Android unt
 - Distribusi Tabungan Wajib dan pemasukan lain ke target menurut prioritas, dibatasi pada kebutuhan tiap target.
 - Catatan pengeluaran, target tabungan, Dana Darurat, dan riwayat.
 - Pengaturan bank/e-wallet, tanggal gajian, preset aktif untuk alokasi bulan baru, dan rasio Dana Darurat untuk pemasukan lain; status Notification Access diperbarui saat kembali dari Android Settings.
-- Migrasi database v5→v6 untuk inbox, v6→v7 untuk tanggal gajian, v7→v8 untuk snapshot undo, v8→v9 untuk penanda undo, v9→v10 untuk rasio pemasukan lain, dan v10→v11 untuk alasan parser.
+- Statistik pengeluaran enam bulan dan kategori, dengan ekspor ke CSV/PDF melalui pemilih dokumen Android.
+- Backup/pemulihan database manual dengan validasi versi, tabel, dan `quick_check` SQLite; pemulihan mengganti data lokal.
+- Pengingat ringkasan harian sekitar pukul 20.00 yang menjadwalkan ulang sesudah perangkat menyala.
+- Lima mode tema: Perangkat, Light, Dark, Persona 3 Reload, dan Pikachu.
+- Migrasi Room v5→v14 untuk inbox, pengaturan payday/rasio, efek undo, alasan parser, ledger Tabungan Wajib, dan waktu proses pemasukan.
 
 Package sumber notifikasi saat ini: BCA (com.bca), GoPay (com.gojek.gopay), BRI (id.co.bri.brimo), Mandiri (com.bankmandiri.mandiri), DANA (id.dana), serta shell Android untuk simulasi. Dukungan package belum menjamin seluruh format notifikasi bank dapat dikenali.
 
 ## Batasan Saat Ini
 
 - Kandidat pemasukan harus diklasifikasikan manual; tanggal gajian tersimpan tetapi belum dipakai untuk klasifikasi otomatis.
-- Undo tersedia hanya bagi pemasukan yang diterapkan pada versi 9+ dan ditolak jika saldo terkait berubah setelah penerapan.
-- Data belum dibangun sebagai ledger lengkap untuk rekonsiliasi dan ekspor. Notifikasi yang gagal diparse hanya menyimpan alasan generik, bukan teks aslinya.
-- Tes unit mencakup parser umum, whitelist bank, dan distribusi target; format khusus tiap bank masih perlu diuji. Inbox lama dihapus saat aplikasi dibuka setelah melewati 30 hari.
+- Undo hanya tersedia bagi pemasukan yang diterapkan pada versi 9+ dan ditolak jika saldo terkait berubah setelah penerapan.
+- Deduplikasi memakai fingerprint notifikasi, belum ID transaksi asli bank. Parser perlu divalidasi dengan notifikasi bank nyata dan variasi merek perangkat.
+- Belum ada penghapusan satu transaksi pemasukan secara manual atau peringatan pengeluaran melebihi alokasi kategori. Inbox lama dihapus saat aplikasi dibuka setelah 30 hari.
+- Pengujian ekspor CSV/PDF, backup/pemulihan, dan pengiriman ringkasan sudah dilakukan pada satu perangkat; pengujian beberapa perangkat dan penggunaan transaksi nyata masih diperlukan.
+- APK release belum ditandatangani/diuji untuk distribusi. Keystore, CI, GitHub Release, kebijakan privasi/Data safety, dan aset Play Store belum disiapkan; beberapa API Compose/Kotlin deprecated masih perlu dirapikan.
 
-Rincian alur ada di [NOTES.md](NOTES.md), dan pekerjaan berikutnya ada di [ROADMAP.md](ROADMAP.md).
+Rincian alur dan kesenjangan produk ada di [NOTES.md](NOTES.md); hasil uji serta rencana rilis ada di [ROADMAP.md](ROADMAP.md).

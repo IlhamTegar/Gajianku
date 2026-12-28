@@ -72,11 +72,12 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 - [x] Pengingat harian ringkasan keuangan dengan izin notifikasi dan penjadwalan ulang setelah perangkat menyala.
 - [ ] Transfer otomatis hanya jika tersedia mekanisme resmi dan aman; belum diimplementasikan sesuai keputusan produk.
 
-### Catatan Implementasi Fitur Lanjutan (21 Desember 2026)
+### Validasi End-to-End Fitur Lanjutan (26 Desember 2026)
 
-- Statistik, ekspor CSV/PDF, backup/pemulihan, dan pengingat harian telah diimplementasikan dan ditautkan dari Profil → Fitur Lanjutan.
-- `:app:compileDebugKotlin` dan `:app:compileDebugAndroidTestKotlin` berhasil; layar Fitur Lanjutan dan Statistik dibuka pada perangkat tersambung.
-- Pemeriksaan alur ekspor, pemulihan database, dan pengiriman pengingat belum dijalankan end-to-end. Status di atas berarti implementasi dan kompilasinya selesai; validasi perilaku tersebut masih perlu dilakukan.
+- CSV dan PDF diekspor lewat Android DocumentsUI ke Download; CSV berisi header dan enam baris bulan (128 B), PDF berukuran 184 KB dengan signature `%PDF-1.4` pada perangkat `3331105965003O3`.
+- Backup database berukuran 152 KB dibuat ke Download dengan header SQLite, dipilih kembali lewat alur Pulihkan, lolos validasi, dan aplikasi menampilkan pesan pemulihan berhasil setelah memuat ulang database.
+- Pengingat diaktifkan, receiver diuji melalui tes instrumentasi dari konteks aplikasi, dan notifikasi ringkasan aktif terdeteksi: 1 passed. Pengingat kembali dinonaktifkan oleh cleanup tes.
+- Validasi ini mencakup satu perangkat Vivo Android 12 / API 31 dan data profil sintetis. Penggunaan notifikasi bank nyata, mode hemat baterai OEM, serta pengujian perangkat lain tetap belum dilakukan.
 
 ## Penyegaran UI (20 Desember 2026)
 
@@ -110,3 +111,13 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 - [x] Gunakan warna semantik khusus tema dan jaga kontras dengan teks gelap pada latar kuning; informasi status tidak hanya dibedakan melalui warna.
 - [x] Pemeriksaan visual manual pada perangkat: Pikachu diperiksa di Pengaturan dan Home; Persona 3 Reload diperiksa di Pengaturan setelah pilihan awal dipulihkan.
 - [x] Kompilasi `:app:compileDebugKotlin` serta `:app:compileDebugAndroidTestKotlin` berhasil setelah perubahan palet dan fitur lanjutan.
+
+## Sisa Validasi Lapangan dan Rilis
+
+- [ ] Jalankan aplikasi 1–2 minggu dengan transaksi nyata; catat notifikasi BCA, BRI, Mandiri, GoPay, atau DANA yang gagal dikenali.
+- [ ] Uji listener dan reminder pada 2–3 perangkat, termasuk merek dengan pembatasan proses latar belakang.
+- [ ] Perbaiki parser dari contoh notifikasi nyata setelah data sensitif dihapus dan formatnya dianalisis.
+- [ ] Putuskan klasifikasi otomatis berbasis tanggal gajian, ID transaksi bank untuk deduplikasi, penghapusan transaksi manual, dan peringatan pengeluaran melewati alokasi.
+- [ ] Rapikan peringatan API deprecated Compose/Kotlin.
+- [ ] Siapkan signing config setelah keystore dibuat dan dicadangkan dengan aman; uji APK release di perangkat.
+- [ ] Siapkan distribusi pertama, GitHub Release/CI, serta materi Play Store (kebijakan privasi, Data safety, ikon final, dan screenshot) bila jalur Play Store dipilih.

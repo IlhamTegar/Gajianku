@@ -2,7 +2,7 @@
 
 ## Status Dokumen
 
-Bagian Alur Saat Ini mencerminkan implementasi yang sudah ada. Alur Tujuan menjelaskan pekerjaan lanjutan; item yang belum ada ditandai sebagai rencana.
+Bagian Alur Saat Ini mencerminkan implementasi yang sudah ada. Pekerjaan Produk Berikutnya mencatat kesenjangan dan validasi lapangan yang belum selesai.
 
 ## Tujuan Produk
 
@@ -22,32 +22,34 @@ Gajianku membantu pengguna membagi pemasukan, menjaga anggaran bulanan, menabung
 
 ### Deduplikasi dan Penyimpanan
 
-Setiap kandidat pemasukan memiliki dedupeKey unik dari sumber, key notifikasi Android, waktu notifikasi, dan teks notifikasi. Key disimpan pada Room agar notifikasi yang sama tidak masuk lagi setelah service dimulai ulang. Tabel IncomingNotification memakai ringkasan sintetis; konten mentah notifikasi tidak disimpan. Migrasi database 5→6 menambahkan dedupeKey dan nilai Tabungan Wajib yang belum tersalurkan; 6→7 menambahkan payday opsional; 7→8 menambahkan catatan efek pemasukan; 8→9 menambahkan penanda ketersediaan undo; 9→10 menambahkan rasio Dana Darurat untuk pemasukan lain; 10→11 menambahkan alasan parser. Migrasi menambah tabel/kolom tanpa menghapus data lama.
+Setiap kandidat pemasukan memiliki dedupeKey unik dari sumber, key notifikasi Android, waktu notifikasi, dan teks notifikasi. Key disimpan pada Room agar kandidat yang sama tidak masuk lagi setelah service dimulai ulang. Sistem belum memakai ID transaksi asli dari bank jika tersedia. Tabel IncomingNotification menyimpan ringkasan sintetis; konten mentah notifikasi tidak disimpan.
 
-Listener tidak menjalankan polling berkala. Android memanggil service saat notifikasi diposting; package, isi, arah transaksi, nominal, dan bank profil diperiksa sebelum satu baris kandidat disimpan. Saat aplikasi dibuka, satu query database menghapus semua item inbox (PENDING, PROCESSED, dan IGNORED) yang lebih lama dari 30 hari. Pembersihan tidak memakai polling berkala. Layar tetap menampilkan maksimal 100 item terbaru.
+Versi Room saat ini 14. Migrasi berurutan v5→v14 menambah key dan nominal belum tersalurkan (v6), payday (v7), efek undo (v8), penanda undo (v9), rasio pemasukan lain (v10), alasan parser (v11), ledger Tabungan Wajib (v12), ledger yang mendukung retur tanpa notifikasi (v13), dan waktu proses pemasukan (v14). Uji instrumentasi memakai fixture legacy sintetis; belum ada database produksi v5 berisi data nyata untuk dipulihkan.
 
-## Alur Tujuan Berikutnya
+Listener tidak menjalankan polling berkala. Android memanggil service saat notifikasi diposting; package, isi, arah transaksi, nominal, dan bank profil diperiksa sebelum satu kandidat disimpan. Parser dan listener masih perlu dipantau dengan notifikasi bank nyata, karena format bisa berubah antar versi aplikasi dan perangkat. Saat aplikasi dibuka, satu query menghapus item inbox (PENDING, PROCESSED, dan IGNORED) yang lebih lama dari 30 hari. Layar menampilkan maksimal 100 item terbaru.
 
-### A. Persiapan Akun
+## Pekerjaan Produk Berikutnya
 
-1. Panduan izin Notification Access sudah tersedia di Pengaturan; pengguna tetap dapat memakai fitur lain tanpa izin.
-2. Pengaturan bank, tanggal gajian, preset aktif, dan rasio pembagian pemasukan lain tersedia di Pengaturan.
-3. Izinkan otomatisasi hanya untuk pola transaksi dengan keyakinan tinggi dan pilihan pengguna; transaksi lain tetap menunggu konfirmasi.
+### Inbox dan Koreksi
 
-### B. Inbox dan Koreksi
+1. Tanggal gajian saat ini hanya menjadi referensi; klasifikasi otomatis berdasarkan tanggal belum diterapkan. Pengguna tetap memilih transaksi sebagai Gaji atau Pemasukan lain.
+2. Deduplikasi menggunakan key notifikasi, waktu, sumber, dan teks untuk membentuk fingerprint; ID transaksi asli bank belum dipakai.
+3. Pengguna bisa menghapus inbox lama otomatis setelah 30 hari, tetapi belum memiliki kontrol hapus transaksi satu per satu sesuai kebutuhan pada bagian B4.
+4. Parser bank perlu divalidasi dengan notifikasi nyata dari BCA, BRI, Mandiri, GoPay, dan DANA; variasi format antar versi aplikasi dan merek perangkat belum tercakup oleh fixture buatan.
 
-1. Tampilkan sumber, nominal, waktu, serta status tiap kandidat dan beri alasan bila parser tidak dapat mengenali transaksi.
-2. Undo pemasukan yang diterapkan pada versi 9+ tersedia dari riwayat inbox. Repository memvalidasi saldo hasil setelah penerapan sebelum membaliknya secara atomik; perubahan lanjutan pada akun terkait membuat undo ditolak. Transaksi lama tanpa catatan efek tidak dapat di-undo.
-3. Pencatatan pemasukan manual tersedia ketika notifikasi tidak tersedia atau gagal dibaca.
-4. Retensi inbox 30 hari dijalankan saat aplikasi dibuka; sediakan cara bagi pengguna untuk menghapus data transaksi secara manual.
+### Anggaran dan Saldo
 
-### C. Anggaran dan Saldo
+1. Ledger Tabungan Wajib dan alur beli target sudah diterapkan pada Room v14 dengan perubahan saldo dalam transaksi database.
+2. Peringatan saat pengeluaran melewati alokasi kategori belum tampak di UI dan masih perlu dirancang.
+3. Perlu validasi lapangan alur target, undo, alokasi lintas bulan, dan saldo terhadap kebiasaan penggunaan nyata.
 
-1. Tampilkan Home sebagai ringkasan bulan: pemasukan, alokasi kategori, pengeluaran, sisa Biaya Hidup, Tabungan Wajib belum tersalurkan, target, Dana Darurat, dan defisit.
-2. Buat ledger yang dapat merekonsiliasi setiap saldo dari transaksi asal.
-3. Beri peringatan pengeluaran yang melebihi alokasi kategori tanpa mengubah saldo secara diam-diam.
-4. Saat target dibeli, validasi harga aktual; bila harga lebih tinggi, debit sumber dana yang dipilih dan catat sisa sebagai defisit. Pastikan aksi beli dapat di-undo dan tidak terduplikasi.
-5. Pertahankan kebijakan multi-gaji saat preset berubah: alokasi bulanan memakai preset dari pembayaran pertama bulan tersebut.
+### Validasi, Perangkat, dan Rilis
+
+1. Uji ekspor CSV/PDF, backup/pemulihan, dan pengiriman pengingat dilakukan pada satu perangkat; hasil dan batasnya dicatat di ROADMAP.md. Uji model perangkat lain dan kondisi penghemat baterai belum dilakukan.
+2. Pemakaian dengan transaksi bank nyata selama 1–2 minggu masih perlu dilakukan pengguna; temuan notifikasi gagal diparse harus dicatat untuk memperbaiki parser.
+3. Build release pernah berhasil, tetapi signing config, keystore yang dicadangkan, dan uji APK release pada perangkat belum disiapkan.
+4. Distribusi belum dimulai: belum ada GitHub Release/CI, dan persiapan Play Store (kebijakan privasi, Data safety, aset ikon final, screenshot) belum selesai.
+5. Peringatan API deprecated Compose/Kotlin masih perlu dibereskan sebelum rilis.
 
 ## Invarian dan Kriteria Penerimaan
 
@@ -62,15 +64,15 @@ Listener tidak menjalankan polling berkala. Android memanggil service saat notif
 
 ## Kesenjangan yang Masih Ada
 
-- Semua pemasukan, termasuk input manual, perlu ditinjau sebelum saldo berubah; tanggal gajian belum dipakai untuk klasifikasi otomatis.
-- Key deduplikasi berbasis key/time/text notifikasi; aplikasi belum memakai ID transaksi asli dari bank jika tersedia.
-- Undo hanya tersedia untuk transaksi dengan snapshot efek dari versi 9+; transaksi lama tidak memiliki rincian yang aman untuk dibalik.
-- Pengaturan bank, tanggal gajian, status Notification Access, preset aktif, dan rasio pemasukan lain dapat diubah di Pengaturan.
-- Data Tabungan Wajib belum tersalurkan dicatat pada baris pemasukan, belum sebagai ledger saldo terpisah.
-- Penanganan harga aktual target dan pembelian masih perlu audit agar debit, pengembalian sisa, dan defisit konsisten.
-- Parser memakai pola umum, belum diuji otomatis terhadap variasi format notifikasi tiap bank.
-- Riwayat inbox dibatasi 100 transaksi terbaru di layar; baris yang berumur lebih dari 30 hari dihapus saat aplikasi dibuka.
+- Klasifikasi gaji otomatis berdasarkan tanggal gajian belum dipakai; semua kandidat perlu pilihan pengguna.
+- Fingerprint deduplikasi belum menggunakan ID transaksi bank.
+- Belum ada cara menghapus satu transaksi pemasukan secara manual; pembersihan inbox otomatis berlaku setelah 30 hari.
+- Belum ada peringatan ketika pengeluaran melampaui alokasi kategori.
+- Notifikasi nyata tiap bank dan ketahanan NotificationListenerService pada merek/perangkat dengan pembatasan latar belakang belum tervalidasi.
+- Pengujian lapangan masih terbatas pada satu perangkat dan data sintetis; pemakaian transaksi nyata 1–2 minggu serta perangkat tambahan masih diperlukan.
+- Signing APK release, pengujian APK release, distribusi, CI, kebijakan privasi, Data safety, ikon final, dan screenshot store belum dikerjakan.
+- Masih ada peringatan API deprecated pada beberapa layar Compose/Kotlin.
 
 ## Data Saat Ini
 
-Room menyimpan profil, preset, kategori, target, alokasi dan item alokasi, defisit dan riwayatnya, notifikasi masuk/aplikasi, dana darurat dan riwayatnya, serta pengeluaran. Lihat AppDatabase.kt dan entity pada data/local/entity. Versi database saat ini 11.
+Room v14 menyimpan profil, preset, kategori, target, alokasi dan item alokasi, defisit dan riwayat, notifikasi masuk/aplikasi, efek undo pemasukan, ledger Tabungan Wajib, dana darurat dan riwayatnya, serta pengeluaran. Backup/pemulihan manual tersedia lewat pemilih dokumen dan validasi integritas SQLite. Lihat `AppDatabase.kt` dan entity pada `data/local/entity`.
