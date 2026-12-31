@@ -112,6 +112,12 @@ Status di bawah menggambarkan fitur yang sudah tampak di kode dan hasil verifika
 - [x] Pemeriksaan visual manual pada perangkat: Pikachu diperiksa di Pengaturan dan Home; Persona 3 Reload diperiksa di Pengaturan setelah pilihan awal dipulihkan.
 - [x] Kompilasi `:app:compileDebugKotlin` serta `:app:compileDebugAndroidTestKotlin` berhasil setelah perubahan palet dan fitur lanjutan.
 
+## Diagnostik Inbox DANA (31 Desember 2026)
+
+- [x] Tambahkan Logcat privacy-safe dengan tag `BankNotificationService` untuk koneksi listener, klasifikasi keluar/tidak dikenal, mismatch bank yang dipilih, duplikasi, parse gagal, dan kegagalan penyimpanan.
+- [x] Build `:app:assembleDebug` berhasil dan app diagnostik dipasang pada emulator `emulator-5554`.
+- [ ] Reproduksi transaksi DANA pada HP fisik; perangkat yang tersedia melalui ADB saat catatan ini dibuat hanya emulator.
+
 ## Sisa Validasi Lapangan dan Rilis
 
 - [ ] Jalankan aplikasi 1–2 minggu dengan transaksi nyata; catat notifikasi BCA, BRI, Mandiri, GoPay, atau DANA yang gagal dikenali.

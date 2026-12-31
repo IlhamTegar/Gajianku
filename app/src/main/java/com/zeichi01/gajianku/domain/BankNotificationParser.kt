@@ -16,7 +16,8 @@ object BankNotificationParser {
                 lowerText.contains("masuk") ||
                 lowerText.contains("menerima") ||
                 lowerText.contains("diterima") ||
-                lowerText.contains("top up berhasil")
+                lowerText.contains("top up berhasil") ||
+                lowerText.contains("berhasil topup saldo")
     }
 
     fun isOutgoingTransaction(text: String): Boolean {

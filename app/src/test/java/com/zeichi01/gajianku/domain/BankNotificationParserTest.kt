@@ -48,6 +48,7 @@ class BankNotificationParserTest {
             "BRI: Uang masuk Rp 250.000",
             "Mandiri: Kredit masuk Rp 1.250.000",
             "DANA: Top up berhasil Rp 100.000",
+            "DANA: Berhasil topup saldo Rp 200.000 dari [bank/e-wallet]. Lihat detailnya di sini!",
             "GoPay: Anda menerima Rp 75.000"
         )
 
